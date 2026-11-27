@@ -4,6 +4,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { eventBus, EVENTS } from './core/bus';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { useStore } from './store/useStore';
 
@@ -12,6 +13,7 @@ import { StudentLayout } from './layouts/StudentLayout';
 import { AdminLayout } from './layouts/AdminLayout';
 
 // Pages
+import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { RegisterPage } from './pages/RegisterPage';
 
@@ -105,6 +107,13 @@ export default function App() {
     void restoreSession();
   }, [restoreSession]);
 
+  useEffect(() => {
+    const unsubToast = eventBus.on(EVENTS.SHOW_TOAST, (message) => {
+      if (typeof message === 'string') showToast(message);
+    });
+    return unsubToast;
+  }, [showToast]);
+
   const openFirstPendingBill = () => {
     const bill = studentBills.find((item) => item.status === 'pending');
     if (!bill) {
@@ -119,6 +128,9 @@ export default function App() {
     <BrowserRouter>
       <GlobalToast />
       <Routes>
+        {/* Public pages */}
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/landing" element={<LandingPage />} />
         {/* Authentication Route (code_0e6eb243.html) */}
         <Route path="/login" element={<LoginPage />} />
         {/* Registration & Activation Route (code_2eb1172b.html) */}
@@ -228,15 +240,13 @@ export default function App() {
           <Route path="rag-documents" element={<RagDocumentsApp />} />
           <Route
             path="security"
-            element={<SecurityApp alerts={securityAlerts} onBlockIp={blockIp} />}
+            element={<SecurityApp alerts={securityAlerts} onBlockIp={blockIp} onRefresh={loadAllData} />}
           />
         </Route>
 
         <Route path="/manager" element={<ProtectedRoute roles={['manager', 'admin']}><ManagerOperations /></ProtectedRoute>} />
         <Route path="/technician" element={<ProtectedRoute roles={['technician', 'admin']}><TechnicianOperations /></ProtectedRoute>} />
 
-        {/* Open the login page when visiting the site root. */}
-        <Route path="/" element={<Navigate to="/login" replace />} />
         <Route path="*" element={<RoleHomeRedirect />} />
       </Routes>
     </BrowserRouter>

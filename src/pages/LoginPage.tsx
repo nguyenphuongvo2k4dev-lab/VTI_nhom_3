@@ -8,8 +8,8 @@ export const LoginPage: React.FC = () => {
   const { login, lang, setLang, showToast, loadAllData } = useStore();
 
   const [authTab, setAuthTab] = useState<'form' | 'qr'>('form');
-  const [identifier, setIdentifier] = useState('22120045');
-  const [password, setPassword] = useState('smartdorm@2024');
+  const [identifier, setIdentifier] = useState('');
+  const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -49,7 +49,7 @@ export const LoginPage: React.FC = () => {
       setLoading(false);
       navigate('/student/overview');
     } catch (error) {
-      showToast(error instanceof Error ? error.message : 'Không thể đăng nhập bằng VNU SSO.');
+      showToast(error instanceof Error ? error.message : 'Không thể đăng nhập bằng SSO VNUA.');
       setLoading(false);
     }
   };
@@ -76,11 +76,11 @@ export const LoginPage: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <span className="text-base font-bold text-primary tracking-tight">SmartDorm</span>
                   <span className="px-1.5 py-0.5 rounded-full bg-primary-fixed text-primary text-[10px] font-bold">
-                    VNU
+                    VNUA
                   </span>
                 </div>
                 <span className="text-[11px] text-on-surface-variant hidden sm:inline">
-                  Đại học Quốc gia
+                  Học viện Nông nghiệp Việt Nam
                 </span>
               </div>
             </div>
@@ -165,13 +165,13 @@ export const LoginPage: React.FC = () => {
                 <div className="space-y-2">
                   <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary text-xs font-semibold">
                     <span className="material-symbols-outlined text-[15px]">verified</span>
-                    <span>VNU-SmartDorm Ecosystem 4.0</span>
+                    <span>VNUA-SmartDorm Ecosystem 4.0</span>
                   </div>
                   <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight leading-tight">
                     Hệ sinh thái Ký túc xá Đại học Thông minh
                   </h1>
                   <p className="text-xs sm:text-sm text-on-surface-variant leading-relaxed">
-                    Nền tảng số hóa toàn diện dành cho cư dân KTX ĐHQG: quản lý phòng ở, kết nối dịch vụ tiện ích thông minh và đồng bộ hồ sơ lưu trú theo thời gian thực.
+                    Nền tảng số hóa toàn diện dành cho cư dân KTX VNUA: quản lý phòng ở, kết nối dịch vụ tiện ích thông minh và đồng bộ hồ sơ lưu trú theo thời gian thực.
                   </p>
                 </div>
 
@@ -184,9 +184,9 @@ export const LoginPage: React.FC = () => {
                           apartment
                         </span>
                         <span className="text-white font-bold text-sm tracking-wide">
-                          Ký túc xá Đại học Quốc gia TP.HCM
+                          Ký túc xá Học viện Nông nghiệp Việt Nam
                         </span>
-                        <span className="text-white/80 text-xs">Khu Đô thị ĐHQG - Thành phố Thủ Đức</span>
+                        <span className="text-white/80 text-xs">Khu Đô thị VNUA - Gia Lâm</span>
                       </div>
                     </div>
                   </div>
@@ -269,7 +269,7 @@ export const LoginPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-1.5">
                   <span className="material-symbols-outlined text-[18px] text-secondary">database</span>
-                  <span>Đồng bộ CSDL ĐHQG</span>
+                  <span>Đồng bộ CSDL VNUA</span>
                 </div>
               </div>
             </div>
@@ -316,7 +316,7 @@ export const LoginPage: React.FC = () => {
                   </div>
                 </div>
 
-                {/* VNU SSO Button */}
+                {/* VNUA SSO Button */}
                 <div className="mt-5">
                   <button
                     onClick={handleVnuSso}
@@ -329,10 +329,10 @@ export const LoginPage: React.FC = () => {
                     </div>
                     <div className="flex flex-col text-left">
                       <span className="text-xs sm:text-sm text-primary font-bold group-hover:translate-x-0.5 transition-transform">
-                        Đăng nhập nhanh qua VNU SSO
+                        Đăng nhập nhanh qua SSO VNUA
                       </span>
                       <span className="text-[11px] text-on-surface-variant">
-                        Tài khoản Định danh Đại học Quốc gia (@vnu.edu.vn)
+                        Tài khoản Định danh Học viện Nông nghiệp Việt Nam (@vnua.edu.vn)
                       </span>
                     </div>
                     <span className="material-symbols-outlined text-primary text-[20px] ml-auto group-hover:translate-x-1 transition-transform">
@@ -379,7 +379,7 @@ export const LoginPage: React.FC = () => {
                   <form onSubmit={handleLoginSubmit} className="space-y-3.5 text-xs">
                     <div className="space-y-1">
                       <label className="block text-xs font-semibold text-on-surface">
-                        Mã số sinh viên (MSSV) hoặc Email ĐHQG
+                        Mã số sinh viên (MSSV) hoặc Email VNUA
                       </label>
                       <div className="relative flex items-center">
                         <span className="material-symbols-outlined absolute left-3 text-[18px] text-outline pointer-events-none">
@@ -492,7 +492,7 @@ export const LoginPage: React.FC = () => {
                     <div className="max-w-xs space-y-0.5">
                       <h3 className="text-xs font-bold text-on-surface">Quét mã bằng ứng dụng SmartDorm</h3>
                       <p className="text-[11px] text-on-surface-variant">
-                        Mở app VNU-SmartDorm trên điện thoại, chọn biểu tượng [Quét QR] để xác thực tức thì.
+                        Mở app VNUA-SmartDorm trên điện thoại, chọn biểu tượng [Quét QR] để xác thực tức thì.
                       </p>
                     </div>
                     <button
@@ -552,7 +552,7 @@ export const LoginPage: React.FC = () => {
       <footer className="relative z-20 w-full bg-surface-container-low/90 backdrop-blur-md py-4 border-t border-outline-variant/30">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-            <span>© 2024 Trung tâm Quản trị KTX - Đại học Quốc gia.</span>
+            <span>© 2024 Trung tâm Quản trị KTX - Học viện Nông nghiệp Việt Nam.</span>
             <span className="hidden md:inline">•</span>
             <span className="flex items-center gap-1 text-secondary font-medium">
               <span className="material-symbols-outlined text-[15px]">verified_user</span>
@@ -570,7 +570,7 @@ export const LoginPage: React.FC = () => {
             </a>
             <span>•</span>
             <a className="hover:text-primary transition-colors" href="#vnu-id">
-              Hướng dẫn kích hoạt VNU-ID
+              Hướng dẫn kích hoạt tài khoản VNUA
             </a>
           </div>
         </div>

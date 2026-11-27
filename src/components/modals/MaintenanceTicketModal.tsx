@@ -36,7 +36,7 @@ export const MaintenanceTicketModal: React.FC<MaintenanceTicketModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">Tạo Phiếu Kỹ Thuật IoT KTX</h3>
-              <p className="text-xs text-outline">Điều phối đội bảo trì hạ tầng ĐHQG</p>
+              <p className="text-xs text-outline">Điều phối đội bảo trì hạ tầng VNUA</p>
             </div>
           </div>
           <button

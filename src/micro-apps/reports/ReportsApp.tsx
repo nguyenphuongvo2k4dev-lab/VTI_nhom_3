@@ -2,6 +2,17 @@ import React from 'react';
 import { eventBus, EVENTS } from '../../core/bus';
 
 export const ReportsApp: React.FC = () => {
+  const handleExportPdf = () => {
+    const reportWindow = window.open('', '_blank', 'width=900,height=700');
+    if (!reportWindow) {
+      eventBus.emit(EVENTS.SHOW_TOAST, 'Trình duyệt đã chặn cửa sổ xuất báo cáo.');
+      return;
+    }
+    reportWindow.document.write(`<!doctype html><html><head><title>Báo cáo học kỳ KTX</title><style>body{font-family:Arial;padding:32px;color:#17211f}h1{font-size:24px}.cards{display:flex;gap:16px}.card{border:1px solid #ddd;border-radius:10px;padding:16px;flex:1}.label{font-size:12px;color:#64748b}.value{font-size:20px;font-weight:bold;margin:8px 0}.row{margin:10px 0}@media print{button{display:none}}</style></head><body><h1>Báo cáo tổng hợp KTX — Học viện Nông nghiệp Việt Nam</h1><p>Ngày xuất: ${new Date().toLocaleString('vi-VN')}</p><div class="cards"><div class="card"><div class="label">Doanh thu dự thu</div><div class="value">2.242.500.000 đ</div><div>Đã thu: 88.4%</div></div><div class="card"><div class="label">Tổng điện tiêu thụ</div><div class="value">48.620 kWh</div></div><div class="card"><div class="label">Tổng nước tiêu thụ</div><div class="value">5.840 m³</div></div></div><h2>Sinh viên lưu trú</h2><div class="row">Học viện Nông nghiệp Việt Nam: 3.450 sinh viên (100%)</div><button onclick="window.print()">In / Lưu PDF</button></body></html>`);
+    reportWindow.document.close();
+    eventBus.emit(EVENTS.SHOW_TOAST, 'Đã tạo báo cáo; chọn In hoặc Lưu dưới dạng PDF.');
+  };
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -11,11 +22,11 @@ export const ReportsApp: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Báo Cáo Tổng Hợp KTX</h1>
           </div>
           <p className="text-xs text-on-surface-variant">
-            Số liệu thống kê doanh thu lưu trú, sản lượng điện nước và tỷ lệ đáp ứng chỗ ở ĐHQG
+            Số liệu thống kê doanh thu lưu trú, sản lượng điện nước và tỷ lệ đáp ứng chỗ ở VNUA
           </p>
         </div>
         <button
-          onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, 'Đang trích xuất file PDF báo cáo tài chính KTX...')}
+          onClick={handleExportPdf}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm transition-all"
         >
           <span className="material-symbols-outlined text-[18px]">download</span>
@@ -54,15 +65,11 @@ export const ReportsApp: React.FC = () => {
 
       <div className="bg-surface-container-lowest rounded-xl border border-outline-variant/30 shadow-xs p-5">
         <h3 className="text-base font-bold text-on-surface mb-3">
-          Tỷ Lệ Sinh Viên Theo Các Trường Đại Học Thành Viên ĐHQG TP.HCM
+          Tỷ Lệ Sinh Viên Theo Trường
         </h3>
         <div className="space-y-3">
           {[
-            { name: 'Trường Đại học Bách khoa (HCMUT)', count: 1240, percent: 35.9, color: 'bg-primary' },
-            { name: 'Trường Đại học Khoa học Tự nhiên (HCMUS)', count: 860, percent: 24.9, color: 'bg-secondary' },
-            { name: 'Trường Đại học Công nghệ Thông tin (UIT)', count: 680, percent: 19.7, color: 'bg-secondary-container' },
-            { name: 'Trường Đại học KHXH&NV (USSH)', count: 420, percent: 12.2, color: 'bg-tertiary-container' },
-            { name: 'Trường Đại học Kinh tế - Luật (UEL)', count: 250, percent: 7.3, color: 'bg-surface-tint' }
+            { name: 'Học viện Nông nghiệp Việt Nam (VNUA)', count: 3450, percent: 100, color: 'bg-primary' }
           ].map((school, i) => (
             <div key={i} className="space-y-1">
               <div className="flex justify-between text-xs">

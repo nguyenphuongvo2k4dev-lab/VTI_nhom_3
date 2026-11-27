@@ -29,7 +29,7 @@ export const CatalogsApp: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Danh Mục Hệ Thống & Tòa Nhà KTX</h1>
         </div>
         <p className="text-xs text-on-surface-variant">
-          Quản lý cơ sở vật chất 406 phòng ở, phân khu A/B/C/D và công suất khai thác Đại học Quốc gia
+          Quản lý cơ sở vật chất 406 phòng ở, phân khu A/B/C/D và công suất khai thác Học viện Nông nghiệp Việt Nam
         </p>
       </div>
 
@@ -101,7 +101,7 @@ export const CatalogsApp: React.FC = () => {
         </div>
 
         <div className="text-xs text-on-surface-variant bg-surface-container-low p-3.5 rounded-lg border border-surface-container-high">
-          <strong className="text-on-surface">Trang bị hạ tầng tiêu chuẩn:</strong> Hệ thống khóa điện tử quẹt thẻ RFID/FaceID sảnh chính, công tơ điện tử truyền số tự động qua RS-485 Modbus, đồng hồ nước thông minh có van ngắt áp từ xa, đường truyền Internet cáp quang ĐHQG 1Gbps.
+          <strong className="text-on-surface">Trang bị hạ tầng tiêu chuẩn:</strong> Hệ thống khóa điện tử quẹt thẻ RFID/FaceID sảnh chính, công tơ điện tử truyền số tự động qua RS-485 Modbus, đồng hồ nước thông minh có van ngắt áp từ xa, đường truyền Internet cáp quang VNUA 1Gbps.
         </div>
       </div>
     </div>

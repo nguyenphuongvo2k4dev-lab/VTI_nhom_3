@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChatMessage } from '../../core/types';
 import { api } from '../../core/api';
+import { eventBus, EVENTS } from '../../core/bus';
 
 interface StudentAiChatDrawerProps {
   isOpen: boolean;
@@ -499,7 +500,7 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
                         type="button"
                         className="p-2 rounded-lg text-on-surface-variant hover:bg-surface-container transition-colors"
                         title="Đính kèm ảnh hỏng hóc"
-                        onClick={() => alert('Đã mở công cụ tải ảnh đính kèm hiện trường.')}
+                        onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, 'Tính năng đính kèm ảnh sẽ mở hộp thoại tải tệp trên thiết bị.')}
                       >
                         <span className="material-symbols-outlined text-[20px]">attach_file</span>
                       </button>

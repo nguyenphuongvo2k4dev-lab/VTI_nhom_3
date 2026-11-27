@@ -18,7 +18,7 @@ export const StudentRoomRulesModal: React.FC<StudentRoomRulesModalProps> = ({ is
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">Quy Ước Phòng 402 & Nội Quy KTX</h3>
-              <p className="text-xs text-outline">Quy định nếp sống văn minh KTX ĐHQG</p>
+              <p className="text-xs text-outline">Quy định nếp sống văn minh KTX VNUA</p>
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">

@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { eventBus, EVENTS } from '../../core/bus';
+import { api } from '../../core/api';
 
 interface QuickConfigModalProps {
   isOpen: boolean;
@@ -12,11 +13,26 @@ export const QuickConfigModal: React.FC<QuickConfigModalProps> = ({ isOpen, onCl
   const [maintenanceMode, setMaintenanceMode] = useState(false);
   const [rfidAutoScan, setRfidAutoScan] = useState(true);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    void api.getSystemConfig().then((config) => {
+      if (typeof config.ssoEnabled === 'boolean') setSsoEnabled(config.ssoEnabled);
+      if (typeof config.rfidAutoScan === 'boolean') setRfidAutoScan(config.rfidAutoScan);
+      if (typeof config.rateLimit === 'number') setRateLimit(config.rateLimit);
+      if (typeof config.maintenanceMode === 'boolean') setMaintenanceMode(config.maintenanceMode);
+    }).catch(() => undefined);
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
-  const handleSave = () => {
-    eventBus.emit(EVENTS.SHOW_TOAST, 'Cấu hình tham số hệ thống đã được đồng bộ vào cụm K8s!');
-    onClose();
+  const handleSave = async () => {
+    try {
+      await api.updateSystemConfig({ ssoEnabled, rfidAutoScan, rateLimit, maintenanceMode });
+      eventBus.emit(EVENTS.SHOW_TOAST, 'Cấu hình tham số hệ thống đã được đồng bộ thành công!');
+      onClose();
+    } catch (error) {
+      eventBus.emit(EVENTS.SHOW_TOAST, error instanceof Error ? error.message : 'Không thể lưu cấu hình nhanh.');
+    }
   };
 
   return (
@@ -30,7 +46,7 @@ export const QuickConfigModal: React.FC<QuickConfigModalProps> = ({ isOpen, onCl
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">Cấu Hình Nhanh Hệ Thống</h3>
-              <p className="text-xs text-outline">Tham số cụm Cloud K8s ĐHQG TP.HCM</p>
+              <p className="text-xs text-outline">Tham số cụm Cloud K8s VNUA</p>
             </div>
           </div>
           <button
@@ -45,8 +61,8 @@ export const QuickConfigModal: React.FC<QuickConfigModalProps> = ({ isOpen, onCl
         <div className="p-6 space-y-4">
           <div className="flex items-center justify-between p-3 rounded-xl bg-surface-container-low border border-surface-container-high">
             <div>
-              <div className="text-xs font-bold text-on-surface">Đồng bộ SSO Đại học Quốc Gia</div>
-              <div className="text-[11px] text-outline">Tự động cấp quyền tài khoản sinh viên qua Portal VNU</div>
+              <div className="text-xs font-bold text-on-surface">Đồng bộ SSO Học viện Nông nghiệp Việt Nam</div>
+              <div className="text-[11px] text-outline">Tự động cấp quyền tài khoản sinh viên qua cổng định danh VNUA</div>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
               <input

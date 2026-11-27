@@ -31,7 +31,7 @@ export const TariffsApp: React.FC<TariffsAppProps> = ({ tariffs }) => {
         <div>
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-primary text-[22px]">payments</span>
-            <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Quản Lý Biểu Phí KTX ĐHQG</h1>
+            <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Quản Lý Biểu Phí KTX VNUA</h1>
           </div>
           <p className="text-xs text-on-surface-variant">
             Định mức tiền phòng, biểu giá điện lũy tiến EVN, nước sinh hoạt và dịch vụ hỗ trợ sinh viên

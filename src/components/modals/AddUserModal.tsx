@@ -66,7 +66,7 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">Thêm Tài Khoản Mới</h3>
-              <p className="text-xs text-outline">Đồng bộ SSO ĐHQG & phân bổ phòng KTX</p>
+              <p className="text-xs text-outline">Đồng bộ SSO VNUA & phân bổ phòng KTX</p>
             </div>
           </div>
           <button

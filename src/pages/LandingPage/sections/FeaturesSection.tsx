@@ -53,7 +53,7 @@ const FEATURES = [
     tag: 'Admin',
     color: 'text-error',
     bg: 'bg-error-container/30',
-    details: ['WAF Layer 7 ĐHQG', 'RBAC 5 cấp độ', 'Audit trail bất biến'],
+    details: ['WAF Layer 7 VNUA', 'RBAC 5 cấp độ', 'Audit trail bất biến'],
   },
 ];
 

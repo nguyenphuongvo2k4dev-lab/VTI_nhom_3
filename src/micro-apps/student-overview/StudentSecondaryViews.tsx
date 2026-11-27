@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { eventBus, EVENTS } from '../../core/bus';
 import { StudentInfo, StudentBill, StudentTicket } from '../../core/types';
 
 export const StudentProfileView: React.FC<{
@@ -60,7 +61,7 @@ export const StudentProfileView: React.FC<{
               <span className="font-mono font-semibold text-primary">{info.studentId}</span>
             </div>
             <div className="text-xs">
-              <span className="block text-outline">Khoa / Trường thành viên</span>
+              <span className="block text-outline">Khoa / Trường</span>
               <span className="font-medium text-on-surface">{info.faculty}</span>
             </div>
             <div className="text-xs">
@@ -111,7 +112,7 @@ export const StudentProfileView: React.FC<{
 
 type StudentRoomRequest = {
   id: string;
-  type: 'transfer' | 'renewal';
+  type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback';
   detail: string;
   status: 'pending' | 'approved' | 'rejected';
   createdAt: string;
@@ -119,7 +120,7 @@ type StudentRoomRequest = {
 
 export const StudentRoomTransferView: React.FC<{
   requests: StudentRoomRequest[];
-  onRequestCreated: (type: 'transfer' | 'renewal', detail: string) => Promise<void>;
+  onRequestCreated: (type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback', detail: string) => Promise<void>;
 }> = ({ requests, onRequestCreated }) => {
   const [type, setType] = useState<'transfer' | 'renewal'>('transfer');
   const [detail, setDetail] = useState('');
@@ -171,7 +172,7 @@ export const StudentRoomTransferView: React.FC<{
         {requests.map((request) => (
           <article key={request.id} className="rounded-xl border border-outline-variant/30 bg-surface-container-lowest p-4">
             <div className="flex flex-wrap justify-between gap-2">
-              <strong>#{request.id} · {request.type === 'transfer' ? 'Chuyển phòng' : 'Gia hạn'}</strong>
+              <strong>#{request.id} · {request.type === 'transfer' ? 'Chuyển phòng' : request.type === 'renewal' ? 'Gia hạn hợp đồng' : request.type === 'overnight' ? 'Tạm vắng qua đêm' : request.type === 'study-room' ? 'Mượn phòng tự học' : 'Góp ý chất lượng'}</strong>
               <span className="text-xs">{request.status === 'pending' ? 'Chờ duyệt' : request.status === 'approved' ? 'Đã duyệt' : 'Từ chối'}</span>
             </div>
             <p className="mt-2 text-sm text-on-surface-variant">{request.detail}</p>
@@ -187,7 +188,7 @@ export const StudentContractView: React.FC<{ info: StudentInfo }> = ({ info }) =
   <div className="space-y-6">
     <div className="border-b border-surface-container-high pb-4">
       <h2 className="text-xl font-bold text-on-surface">Hợp Đồng Lưu Trú Ký Túc Xá</h2>
-      <p className="text-xs text-on-surface-variant">Hợp đồng điện tử xác thực số ĐHQG TP.HCM</p>
+      <p className="text-xs text-on-surface-variant">Hợp đồng điện tử xác thực số VNUA</p>
     </div>
 
     <div className="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/30 shadow-xs space-y-4 text-xs">
@@ -221,7 +222,7 @@ export const StudentContractView: React.FC<{ info: StudentInfo }> = ({ info }) =
       </div>
 
       <div className="p-3.5 bg-surface-container-low rounded-lg text-on-surface-variant leading-relaxed">
-        Sinh viên cam kết tuân thủ quy chế nội trú của Trung tâm Quản lý KTX Đại học Quốc gia, không sang nhượng chỗ ở, giữ gìn tài sản chung và thanh toán đầy đủ chi phí định kỳ trước ngày 25 hàng tháng.
+        Sinh viên cam kết tuân thủ quy chế nội trú của Trung tâm Quản lý KTX Học viện Nông nghiệp Việt Nam, không sang nhượng chỗ ở, giữ gìn tài sản chung và thanh toán đầy đủ chi phí định kỳ trước ngày 25 hàng tháng.
       </div>
     </div>
   </div>
@@ -289,7 +290,7 @@ export const StudentBillsView: React.FC<{
                     </button>
                   ) : (
                     <button
-                      onClick={() => alert(`Xem biên lai thu tiền #${bill.id}`)}
+                      onClick={() => window.print()}
                       className="px-3 py-1.5 rounded-lg bg-surface-container text-on-surface text-xs hover:bg-surface-container-high font-medium"
                     >
                       Xem biên lai
@@ -345,7 +346,7 @@ export const StudentFaultsView: React.FC<{
             )}
           </div>
           <button
-            onClick={() => alert(`Chi tiết sự cố #${t.id}: ${t.title}`)}
+            onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, `Sự cố #${t.id}: ${t.title}`)}
             className="px-3 py-1.5 rounded-lg bg-surface-container-low text-on-surface text-xs font-semibold hover:bg-surface-container self-start sm:self-auto"
           >
             Chi tiết
@@ -416,7 +417,7 @@ export const StudentHistoryView: React.FC<{
           {requests.map((request) => (
             <tr key={request.id} className="hover:bg-surface-container-low/40">
               <td className="py-3 px-4 font-mono font-bold text-primary">#{request.id}</td>
-              <td className="py-3 px-4">{request.type === 'transfer' ? 'Đơn chuyển phòng' : 'Đơn gia hạn'}</td>
+              <td className="py-3 px-4">{request.type === 'transfer' ? 'Đơn chuyển phòng' : request.type === 'renewal' ? 'Đơn gia hạn' : request.type === 'overnight' ? 'Đơn tạm vắng' : request.type === 'study-room' ? 'Mượn phòng tự học' : 'Góp ý dịch vụ'}</td>
               <td className="py-3 px-4">{request.detail}</td>
               <td className="py-3 px-4">{request.status === 'pending' ? 'Chờ duyệt' : request.status === 'approved' ? 'Đã duyệt' : 'Từ chối'}</td>
               <td className="py-3 px-4 text-right text-outline">{new Date(request.createdAt).toLocaleDateString('vi-VN')}</td>

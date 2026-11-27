@@ -95,7 +95,7 @@ interface StoreState {
   payStudentBill: (billId: string, method?: string) => Promise<void>;
   updateStudentProfile: (profile: Pick<StudentInfo, 'fullName' | 'phone'> & { email: string }) => Promise<void>;
   createStudentTicket: (category: string, description: string) => Promise<void>;
-  createStudentRoomRequest: (type: 'transfer' | 'renewal', detail: string) => Promise<void>;
+  createStudentRoomRequest: (type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback', detail: string) => Promise<void>;
 }
 
 export const useStore = create<StoreState>((set, get) => ({
@@ -357,7 +357,7 @@ export const useStore = create<StoreState>((set, get) => ({
     get().showToast('Đã gửi báo hỏng thiết bị tới kỹ thuật viên KTX!');
   },
 
-  createStudentRoomRequest: async (type, detail) => {
+  createStudentRoomRequest: async (type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback', detail: string) => {
     await api.createStudentRoomRequest(type, detail);
     await get().loadAllData();
     get().showToast('Đã gửi yêu cầu đến Ban Quản lý KTX.');

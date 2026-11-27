@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { StudentSidebar } from '../components/student/StudentSidebar';
@@ -13,6 +13,7 @@ import { StudentOvernightLeaveModal } from '../components/modals/StudentOvernigh
 export const StudentLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const {
     mobileMenuOpen,
@@ -32,6 +33,7 @@ export const StudentLayout: React.FC = () => {
     loadAllData,
     logout,
     studentBills,
+    studentInfo,
     selectedBillId
   } = useStore();
   const selectedBill = studentBills.find((bill) => bill.id === selectedBillId);
@@ -75,12 +77,15 @@ export const StudentLayout: React.FC = () => {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         onOpenRules={() => setRulesOpen(true)}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={() => setSidebarCollapsed((collapsed) => !collapsed)}
       />
 
       {/* Student Header */}
       <StudentHeader
         onToggleMobileMenu={() => setMobileMenuOpen(!mobileMenuOpen)}
         onOpenNotifications={() => navigate('/student/notifications')}
+        sidebarCollapsed={sidebarCollapsed}
         onLogout={() => {
           logout();
           navigate('/login');
@@ -88,7 +93,7 @@ export const StudentLayout: React.FC = () => {
       />
 
       {/* Main Outlet */}
-      <div className="lg:pl-72 min-h-screen flex flex-col">
+      <div className={`${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'} min-h-screen flex flex-col transition-[padding] duration-300`}>
         <main className="w-full pt-16 px-4 sm:px-8 py-8 flex-1 max-w-[1600px]">
           <Outlet />
         </main>
@@ -125,6 +130,7 @@ export const StudentLayout: React.FC = () => {
       <StudentMeterModal
         isOpen={meterOpen}
         onClose={() => setMeterOpen(false)}
+        roomName={studentInfo.room}
       />
 
       <StudentOvernightLeaveModal

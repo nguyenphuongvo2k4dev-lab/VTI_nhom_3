@@ -35,9 +35,9 @@ export const LandingHeader: React.FC = () => {
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5">
                 <span className="text-base font-bold text-primary tracking-tight">SmartDorm</span>
-                <span className="px-1.5 py-0.5 rounded-full bg-primary-fixed text-primary text-[10px] font-bold">VNU</span>
+                <span className="px-1.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold">VNUA</span>
               </div>
-              <span className="text-[11px] text-on-surface-variant hidden sm:block leading-none">Ký túc xá thông minh ĐHQG</span>
+              <span className="text-[11px] text-on-surface-variant hidden sm:block leading-none">Học viện Nông nghiệp Việt Nam</span>
             </div>
           </div>
 

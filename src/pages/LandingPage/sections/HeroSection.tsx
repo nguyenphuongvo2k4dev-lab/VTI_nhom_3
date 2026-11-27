@@ -48,7 +48,7 @@ export const HeroSection: React.FC = () => {
             <div className="space-y-3">
               <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-primary text-xs font-bold">
                 <span className="material-symbols-outlined text-[14px]">verified</span>
-                VNU-SmartDorm Ecosystem 4.0
+                VNUA-SmartDorm Ecosystem 4.0
               </div>
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold text-on-surface tracking-tight leading-tight">
                 Hệ sinh thái{' '}
@@ -57,7 +57,7 @@ export const HeroSection: React.FC = () => {
                 Đại học Thông minh
               </h1>
               <p className="text-base text-on-surface-variant leading-relaxed max-w-lg">
-                Nền tảng số hóa toàn diện cho cư dân KTX ĐHQG — quản lý phòng ở, thanh toán điện nước IoT, báo hỏng kỹ thuật và đồng bộ hồ sơ lưu trú theo thời gian thực.
+                Nền tảng số hóa toàn diện cho cư dân KTX VNUA — quản lý phòng ở, thanh toán điện nước IoT, báo hỏng kỹ thuật và đồng bộ hồ sơ lưu trú theo thời gian thực.
               </p>
             </div>
 
@@ -84,7 +84,7 @@ export const HeroSection: React.FC = () => {
               {[
                 { icon: 'security', label: 'ISO/IEC 27001:2022', color: 'text-primary' },
                 { icon: 'lock', label: 'TLS 1.3 E2E SSL', color: 'text-secondary' },
-                { icon: 'database', label: 'Đồng bộ CSDL ĐHQG', color: 'text-outline' },
+                { icon: 'database', label: 'Đồng bộ CSDL VNUA', color: 'text-outline' },
               ].map((b) => (
                 <div key={b.label} className="flex items-center gap-1.5 text-xs text-on-surface-variant">
                   <span className={`material-symbols-outlined text-[16px] ${b.color}`}>{b.icon}</span>

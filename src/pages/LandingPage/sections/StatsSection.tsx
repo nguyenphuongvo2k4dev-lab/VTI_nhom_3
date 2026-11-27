@@ -68,10 +68,10 @@ export const StatsSection: React.FC = () => {
           </div>
           <h2 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight mb-3">
             Hệ thống vận hành tại quy mô{' '}
-            <span className="text-primary">Đại học Quốc gia</span>
+            <span className="text-primary">Học viện Nông nghiệp Việt Nam</span>
           </h2>
           <p className="text-sm text-on-surface-variant max-w-xl mx-auto">
-            Toàn bộ số liệu được đồng bộ thời gian thực từ cơ sở hạ tầng IoT và hệ thống quản lý KTX ĐHQG TP.HCM.
+            Toàn bộ số liệu được đồng bộ thời gian thực từ cơ sở hạ tầng IoT và hệ thống quản lý KTX VNUA.
           </p>
         </div>
 

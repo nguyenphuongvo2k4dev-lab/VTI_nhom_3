@@ -167,7 +167,7 @@ export const api = {
     id: string;
     studentId: string;
     studentName: string;
-    type: 'transfer' | 'renewal';
+    type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback';
     detail: string;
     status: 'pending' | 'approved' | 'rejected';
     createdAt: string;
@@ -244,6 +244,30 @@ export const api = {
     });
   },
 
+  async getSystemConfig(): Promise<Record<string, unknown>> {
+    return requestJson('/api/system-config');
+  },
+
+  async updateSystemConfig(config: Record<string, unknown>): Promise<{ success: boolean; config: Record<string, unknown> }> {
+    return requestJson('/api/system-config', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(config)
+    });
+  },
+
+  async getRoles(): Promise<Array<unknown>> {
+    return requestJson('/api/roles');
+  },
+
+  async updateRoles(roles: Array<unknown>): Promise<{ success: boolean; roles: Array<unknown> }> {
+    return requestJson('/api/roles', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roles })
+    });
+  },
+
   async triggerBackup(): Promise<{ success: boolean; backupId: string; timestamp: string; size: string; storageBucket: string; message: string }> {
     return requestJson('/api/backup', {
       method: 'POST',
@@ -278,6 +302,14 @@ export const api = {
     return result.profile;
   },
 
+  async changeStudentPassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    return requestJson('/api/student/password', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ currentPassword, newPassword })
+    });
+  },
+
   async getStudentBills(): Promise<StudentBill[]> {
     return requestJson('/api/student/bills');
   },
@@ -298,7 +330,7 @@ export const api = {
     id: string;
     studentId: string;
     studentName: string;
-    type: 'transfer' | 'renewal';
+    type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback';
     detail: string;
     status: 'pending' | 'approved' | 'rejected';
     createdAt: string;
@@ -306,7 +338,7 @@ export const api = {
     return requestJson('/api/student/room-requests');
   },
 
-  async createStudentRoomRequest(type: 'transfer' | 'renewal', detail: string): Promise<{
+  async createStudentRoomRequest(type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback', detail: string): Promise<{
     request: { id: string; status: 'pending' };
   }> {
     return requestJson('/api/student/room-requests', {

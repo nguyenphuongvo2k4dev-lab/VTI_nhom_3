@@ -99,7 +99,7 @@ export const TechSection: React.FC = () => {
             <div className="flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-[22px]">dns</span>
               <div>
-                <h3 className="text-sm font-bold text-on-surface">Cụm Kubernetes ĐHQG TPHCM</h3>
+                <h3 className="text-sm font-bold text-on-surface">Cụm Kubernetes cục bộ VNUA</h3>
                 <p className="text-xs text-outline">Cloud v2.4 Enterprise · Phiên bản Production</p>
               </div>
             </div>

@@ -33,7 +33,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
       clearInterval(timer);
       setProgressPercent(100);
       setBackupResult(res);
-      eventBus.emit(EVENTS.SHOW_TOAST, 'Sao lưu CSDL KTX ĐHQG hoàn tất thành công!');
+      eventBus.emit(EVENTS.SHOW_TOAST, 'Sao lưu CSDL KTX VNUA hoàn tất thành công!');
     } catch {
       clearInterval(timer);
       alert('Không thể thực hiện sao lưu lúc này.');
@@ -59,7 +59,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">Sao Lưu Dữ Liệu Tức Thì</h3>
-              <p className="text-xs text-outline">ĐHQG Cloud S3 Immutable Snapshots</p>
+              <p className="text-xs text-outline">VNUA Cloud S3 Immutable Snapshots</p>
             </div>
           </div>
           <button
@@ -85,7 +85,7 @@ export const BackupModal: React.FC<BackupModalProps> = ({ isOpen, onClose }) => 
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-outline">Đích lưu trữ:</span>
-                  <span className="font-mono text-secondary font-semibold">VNU-Cloud S3 Storage (Multi-AZ)</span>
+                  <span className="font-mono text-secondary font-semibold">VNUA S3 Storage (Multi-AZ)</span>
                 </div>
                 <div className="flex justify-between text-xs">
                   <span className="text-outline">Mã hóa:</span>

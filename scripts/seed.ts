@@ -79,7 +79,7 @@ const auditLogs: Document[] = [
     payload: {
       failedAttempts: 6,
       lockDurationMinutes: 30,
-      clientLocation: 'TP. Thủ Đức, TP.HCM'
+      clientLocation: 'TP. Thủ Đức, Hà Nội'
     }
   },
   {
@@ -114,7 +114,7 @@ const auditLogs: Document[] = [
     user: {
       name: 'Batch Sync VNU',
       role: 'Tự động',
-      email: 'sync-service@vnu.edu.vn',
+      email: 'sync-service@vnua.edu.vn',
       avatarInitials: 'SSO',
       avatarBg: 'bg-primary-container'
     },
@@ -129,7 +129,7 @@ const auditLogs: Document[] = [
     payload: {
       batchId: 'BATCH_2024_OCT_K24',
       totalImported: 142,
-      dataSource: 'Portal Tuyển sinh ĐHQG TP.HCM'
+      dataSource: 'Portal Tuyển sinh VNUA'
     }
   }
 ];
@@ -233,8 +233,8 @@ const studentRoster = Array.from({ length: 100 }, (_, index) => {
     studentId,
     fullName: index === 0 ? 'Đặng Hoàng Nam' : studentNames[index - 1],
     email: index === 0
-      ? 'nam.dh@student.vnu.edu.vn'
-      : `sv${studentId}@student.vnu.edu.vn`,
+      ? 'nam.dh@student.vnua.edu.vn'
+      : `sv${studentId}@student.vnua.edu.vn`,
     phone: index === 0 ? '0912 345 678' : `09${String(10000000 + index * 7919).slice(-8)}`,
     gender: room.building.endsWith('1') ? 'male' : 'female',
     faculty: faculties[index % faculties.length],

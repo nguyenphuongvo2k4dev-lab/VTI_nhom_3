@@ -1,6 +1,8 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { StudentInfo, StudentBill, StudentTicket } from '../../core/types';
 import { eventBus, EVENTS } from '../../core/bus';
+import { api } from '../../core/api';
 
 interface StudentOverviewAppProps {
   info: StudentInfo;
@@ -23,6 +25,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
   onOpenMeter,
   onOpenLeave
 }) => {
+  const navigate = useNavigate();
   const pendingBill = bills.find(b => b.status === 'pending') || bills[0];
 
   return (
@@ -33,7 +36,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container-high w-fit">
             <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
             <span className="text-[11px] text-primary font-semibold tracking-wide uppercase">
-              Cổng nội trú KTX Đại học Quốc gia • Phòng 402 - Tòa B2 (Khu B)
+              Cổng nội trú KTX Học viện Nông nghiệp Việt Nam • Phòng 402 - Tòa B2 (Khu B)
             </span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-on-surface tracking-tight">
@@ -394,7 +397,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
                   </div>
                   <div className="flex items-center gap-2 shrink-0 self-end md:self-auto">
                     <button
-                      onClick={() => alert(`Chi tiết sự cố #${ticket.id}: ${ticket.title} - Tiếp nhận: ${ticket.ktvName}`)}
+                      onClick={() => navigate('/student/faults')}
                       className="px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface hover:bg-surface-container text-xs font-semibold transition-colors shadow-xs border border-outline-variant/30"
                     >
                       {ticket.status === 'completed' ? 'Xem nghiệm thu' : 'Chi tiết'}
@@ -418,7 +421,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, 'Đang mở danh sách hóa đơn toàn khóa học')}
+                onClick={() => navigate('/student/bills')}
                 className="text-xs text-primary font-semibold hover:underline inline-flex items-center gap-1 self-start sm:self-auto"
               >
                 <span>Xem tất cả hóa đơn</span>
@@ -468,7 +471,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
                           </button>
                         ) : (
                           <button
-                            onClick={() => alert(`Biên lai điện tử #${bill.id}: Đã quyết toán qua cổng tài vụ ĐHQG.`)}
+                            onClick={() => navigate('/student/bills')}
                             className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-surface-container text-on-surface hover:bg-surface-container-high text-xs font-medium transition-colors"
                           >
                             <span className="material-symbols-outlined text-[16px]">description</span>
@@ -543,7 +546,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
             </div>
 
             <button
-              onClick={() => alert('Đang xem toàn bộ thông báo Ban Quản lý KTX ĐHQG')}
+              onClick={() => navigate('/student/notifications')}
               className="w-full mt-4 py-2.5 rounded-lg bg-surface-container hover:bg-surface-container-high text-primary text-xs font-semibold transition-colors flex items-center justify-center gap-1.5"
             >
               <span>Xem tất cả thông báo KTX</span>
@@ -578,7 +581,12 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
               </button>
 
               <button
-                onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, 'Phòng tự học Tầng 2 Nhà Sinh hoạt còn 14 chỗ trống!')}
+                onClick={async () => {
+                  const detail = window.prompt('Nội dung đăng ký mượn phòng tự học (ngày, khung giờ, số người):');
+                  if (!detail?.trim()) return;
+                  await api.createStudentRoomRequest('study-room', detail.trim());
+                  eventBus.emit(EVENTS.SHOW_TOAST, 'Đã gửi đăng ký mượn phòng tự học tới Ban Quản lý!');
+                }}
                 className="w-full p-3 rounded-xl bg-surface-container-low hover:bg-surface-container-high/60 transition-all flex items-center justify-between text-left group border border-surface-container-high/60"
               >
                 <div className="flex items-center gap-3">
@@ -614,7 +622,12 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
               </button>
 
               <button
-                onClick={() => alert('Cảm ơn đóng góp ý kiến của bạn gửi trực tiếp Ban Giám đốc KTX ĐHQG!')}
+                onClick={async () => {
+                  const detail = window.prompt('Nội dung góp ý gửi Ban Giám đốc KTX:');
+                  if (!detail?.trim()) return;
+                  await api.createStudentRoomRequest('feedback', detail.trim());
+                  eventBus.emit(EVENTS.SHOW_TOAST, 'Đã ghi nhận góp ý của bạn tới Ban Giám đốc KTX!');
+                }}
                 className="w-full p-3 rounded-xl bg-surface-container-low hover:bg-surface-container-high/60 transition-all flex items-center justify-between text-left group border border-surface-container-high/60"
               >
                 <div className="flex items-center gap-3">
@@ -645,7 +658,7 @@ export const StudentOverviewApp: React.FC<StudentOverviewAppProps> = ({
                 Khởi tranh tuần sau tại Sân cỏ nhân tạo Khu A. Phòng 402 đã đăng ký tham gia!
               </p>
               <button
-                onClick={() => alert('Lịch thi đấu bảng B: Phòng 402 gặp Phòng 308 lúc 16:30 Thứ Ba.')}
+                onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, 'Lịch thi đấu: Phòng 402 gặp Phòng 308 lúc 16:30 Thứ Ba.')}
                 className="mt-2 px-4 py-2 rounded-lg bg-surface-container-lowest text-primary text-xs font-bold hover:bg-surface-container transition-colors w-fit"
               >
                 Xem lịch thi đấu

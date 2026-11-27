@@ -66,7 +66,7 @@ export const AccountsApp: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Quản Lý Tài Khoản KTX</h1>
           </div>
           <p className="text-xs text-on-surface-variant">
-            Danh sách 4,120 tài khoản sinh viên, cán bộ quản trị và phân bổ chỗ ở ĐHQG
+            Danh sách 4,120 tài khoản sinh viên, cán bộ quản trị và phân bổ chỗ ở VNUA
           </p>
         </div>
         <button

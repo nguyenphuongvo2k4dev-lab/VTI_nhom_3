@@ -1,15 +1,35 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { eventBus, EVENTS } from '../../core/bus';
+import { api } from '../../core/api';
 
 export const ConfigApp: React.FC = () => {
-  const [ssoEndpoint, setSsoEndpoint] = useState('https://sso.vnu.edu.vn/oauth2/authorize');
+  const [ssoEndpoint, setSsoEndpoint] = useState('https://sso.vnua.edu.vn/oauth2/authorize');
   const [redisHost, setRedisHost] = useState('redis-cluster.internal:6379');
-  const [mqttBroker, setMqttBroker] = useState('mqtt://iot-gateway.dorm.vnu.edu.vn:1883');
+  const [mqttBroker, setMqttBroker] = useState('mqtt://iot-gateway.dorm.vnua.edu.vn:1883');
   const [autoBackupTime, setAutoBackupTime] = useState('02:00');
   const [maxLoginAttempts, setMaxLoginAttempts] = useState('5');
+  const [saving, setSaving] = useState(false);
 
-  const handleSave = () => {
-    eventBus.emit(EVENTS.SHOW_TOAST, 'Đã lưu và cập nhật cấu hình hệ thống SmartDorm!');
+  useEffect(() => {
+    void api.getSystemConfig().then((config) => {
+      if (typeof config.ssoEndpoint === 'string') setSsoEndpoint(config.ssoEndpoint);
+      if (typeof config.redisHost === 'string') setRedisHost(config.redisHost);
+      if (typeof config.mqttBroker === 'string') setMqttBroker(config.mqttBroker);
+      if (typeof config.autoBackupTime === 'string') setAutoBackupTime(config.autoBackupTime);
+      if (typeof config.maxLoginAttempts === 'string' || typeof config.maxLoginAttempts === 'number') setMaxLoginAttempts(String(config.maxLoginAttempts));
+    }).catch(() => undefined);
+  }, []);
+
+  const handleSave = async () => {
+    setSaving(true);
+    try {
+      await api.updateSystemConfig({ ssoEndpoint, redisHost, mqttBroker, autoBackupTime, maxLoginAttempts });
+      eventBus.emit(EVENTS.SHOW_TOAST, 'Đã lưu và cập nhật cấu hình hệ thống SmartDorm!');
+    } catch (error) {
+      eventBus.emit(EVENTS.SHOW_TOAST, error instanceof Error ? error.message : 'Không thể lưu cấu hình hệ thống.');
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -21,12 +41,13 @@ export const ConfigApp: React.FC = () => {
             <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Cấu Hình Hệ Thống Trung Tâm</h1>
           </div>
           <p className="text-xs text-on-surface-variant">
-            Thiết lập tích hợp SSO ĐHQG, Broker MQTT thiết bị IoT, Redis Cache và lịch trình sao lưu tự động
+            Thiết lập tích hợp SSO VNUA, Broker MQTT thiết bị IoT, Redis Cache và lịch trình sao lưu tự động
           </p>
         </div>
         <button
           onClick={handleSave}
-          className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm transition-all"
+          disabled={saving}
+          className="inline-flex items-center gap-2 px-5 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-container shadow-sm transition-all disabled:opacity-50"
         >
           <span className="material-symbols-outlined text-[18px]">save</span>
           <span>Lưu cấu hình</span>
@@ -38,7 +59,7 @@ export const ConfigApp: React.FC = () => {
         <div className="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs space-y-4">
           <div className="flex items-center gap-2 pb-2 border-b border-surface-container-high">
             <span className="material-symbols-outlined text-primary text-[20px]">badge</span>
-            <h3 className="text-sm font-bold text-on-surface">Xác Thực & SSO ĐHQG</h3>
+            <h3 className="text-sm font-bold text-on-surface">Xác Thực & SSO VNUA</h3>
           </div>
 
           <div>
@@ -123,7 +144,7 @@ export const ConfigApp: React.FC = () => {
                 Vị trí lưu trữ đám mây
               </label>
               <div className="text-xs p-2.5 rounded-lg bg-surface-container-low font-mono text-outline">
-                s3://vnu-cloud-backup/smartdorm/production/
+                s3://vnua-backup/smartdorm/production/
               </div>
             </div>
           </div>

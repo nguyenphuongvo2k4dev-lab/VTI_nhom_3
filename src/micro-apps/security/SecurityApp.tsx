@@ -5,9 +5,14 @@ import { eventBus, EVENTS } from '../../core/bus';
 interface SecurityAppProps {
   alerts: SecurityAlert[];
   onBlockIp: (alertId: string, ip: string) => void;
+  onRefresh: () => void | Promise<void>;
 }
 
-export const SecurityApp: React.FC<SecurityAppProps> = ({ alerts, onBlockIp }) => {
+export const SecurityApp: React.FC<SecurityAppProps> = ({ alerts, onBlockIp, onRefresh }) => {
+  const handleRefresh = async () => {
+    await onRefresh();
+    eventBus.emit(EVENTS.SHOW_TOAST, 'Đã rà soát và làm mới dữ liệu an ninh!');
+  };
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -21,7 +26,7 @@ export const SecurityApp: React.FC<SecurityAppProps> = ({ alerts, onBlockIp }) =
           </p>
         </div>
         <button
-          onClick={() => eventBus.emit(EVENTS.SHOW_TOAST, 'Đã làm mới cơ chế phân tích luồng an ninh!')}
+          onClick={handleRefresh}
           className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container-high text-on-surface text-xs font-semibold border border-outline-variant/40 transition-colors"
         >
           <span className="material-symbols-outlined text-[18px]">refresh</span>
@@ -33,7 +38,7 @@ export const SecurityApp: React.FC<SecurityAppProps> = ({ alerts, onBlockIp }) =
         <div className="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
           <span className="text-xs text-outline uppercase font-semibold">Tình trạng Tường lửa WAF</span>
           <div className="text-2xl font-bold text-secondary my-1">Bảo vệ 100%</div>
-          <span className="text-xs text-outline">Quy tắc lọc L7 ĐHQG đang kích hoạt</span>
+          <span className="text-xs text-outline">Quy tắc bảo vệ L7 VNUA đang kích hoạt</span>
         </div>
         <div className="p-5 rounded-xl bg-surface-container-lowest border border-outline-variant/30 shadow-xs">
           <span className="text-xs text-outline uppercase font-semibold">Sự cố an ninh cần xử lý</span>

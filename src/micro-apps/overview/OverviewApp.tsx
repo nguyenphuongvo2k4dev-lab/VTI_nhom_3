@@ -95,7 +95,7 @@ export const OverviewApp: React.FC<OverviewAppProps> = ({
             </h1>
           </div>
           <div className="text-xs sm:text-sm text-on-surface-variant flex flex-wrap items-center gap-2">
-            <span>Hệ sinh thái Quản lý KTX Đại học Quốc gia</span>
+            <span>Hệ sinh thái Quản lý KTX Học viện Nông nghiệp Việt Nam</span>
             <span className="text-outline hidden sm:inline">•</span>
             <span className="font-mono text-xs px-2 py-0.5 rounded bg-surface-container-high text-primary font-semibold">
               Phiên bản Cloud v2.4 Enterprise
@@ -156,7 +156,7 @@ export const OverviewApp: React.FC<OverviewAppProps> = ({
             <span className="inline-flex items-center text-xs px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-semibold">
               <span className="material-symbols-outlined text-[14px]">trending_up</span>+{stats.accounts.newThisWeek} tuần này
             </span>
-            <span className="text-xs text-outline">Đồng bộ SSO ĐHQG</span>
+            <span className="text-xs text-outline">Xác thực định danh VNUA</span>
           </div>
           <div className="bg-surface-container-low rounded-lg p-2.5 grid grid-cols-2 gap-2 text-on-surface text-xs">
             <div className="flex flex-col">

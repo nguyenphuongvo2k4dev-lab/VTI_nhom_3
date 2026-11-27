@@ -17,13 +17,13 @@ export const LandingFooter: React.FC = () => {
               <div>
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-primary text-base">SmartDorm</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-primary-fixed text-primary text-[10px] font-bold">VNU</span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[10px] font-bold">VNUA</span>
                 </div>
-                <span className="text-[11px] text-on-surface-variant">Ký túc xá thông minh ĐHQG</span>
+                <span className="text-[11px] text-on-surface-variant">Học viện Nông nghiệp Việt Nam</span>
               </div>
             </div>
             <p className="text-xs text-on-surface-variant leading-relaxed mb-4">
-              Nền tảng quản lý ký túc xá thế hệ mới cho Đại học Quốc gia TP.HCM — hiện đại, an toàn và tiện lợi.
+              Nền tảng quản lý ký túc xá thế hệ mới cho Học viện Nông nghiệp Việt Nam — hiện đại, an toàn và tiện lợi.
             </p>
             <div className="flex items-center gap-1.5 text-xs text-secondary font-medium">
               <span className="w-2 h-2 rounded-full bg-secondary animate-pulse" />
@@ -75,7 +75,7 @@ export const LandingFooter: React.FC = () => {
               </li>
               <li className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[16px] text-secondary">mail</span>
-                <span>hotro@ktx.vnuhcm.edu.vn</span>
+                <span>hotro@ktx.vnua.edu.vn</span>
               </li>
               <li className="flex items-center gap-2">
                 <span className="material-symbols-outlined text-[16px] text-outline">schedule</span>
@@ -83,7 +83,7 @@ export const LandingFooter: React.FC = () => {
               </li>
               <li className="flex items-start gap-2">
                 <span className="material-symbols-outlined text-[16px] text-outline mt-0.5">location_on</span>
-                <span>Khu Đô thị ĐHQG, Thành phố Thủ Đức, TP.HCM</span>
+                <span>Khu Đô thị VNUA, Gia Lâm, Hà Nội</span>
               </li>
             </ul>
           </div>
@@ -92,7 +92,7 @@ export const LandingFooter: React.FC = () => {
         {/* Bottom bar */}
         <div className="pt-6 border-t border-outline-variant/20 flex flex-col sm:flex-row items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-3 text-xs text-on-surface-variant">
-            <span>© 2024 Trung tâm Quản trị KTX — Đại học Quốc gia TP.HCM</span>
+            <span>© 2024 Trung tâm Quản trị KTX — Học viện Nông nghiệp Việt Nam</span>
             <span className="hidden sm:inline text-outline-variant">•</span>
             <span className="flex items-center gap-1 text-secondary font-medium">
               <span className="material-symbols-outlined text-[14px]">verified_user</span>
@@ -102,7 +102,7 @@ export const LandingFooter: React.FC = () => {
           <div className="flex items-center gap-4 text-xs text-on-surface-variant">
             <button className="hover:text-primary transition-colors">Quy chế KTX</button>
             <button className="hover:text-primary transition-colors">Bảo mật</button>
-            <button className="hover:text-primary transition-colors">VNU-ID</button>
+            <button className="hover:text-primary transition-colors">Tài khoản VNUA</button>
           </div>
         </div>
       </div>

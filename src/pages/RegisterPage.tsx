@@ -9,7 +9,7 @@ export const RegisterPage: React.FC = () => {
 
   // Form states
   const [activeStep, setActiveStep] = useState<number>(1);
-  const [university, setUniversity] = useState('');
+  const [university, setUniversity] = useState('vnua');
   const [studentId, setStudentId] = useState('');
   const [cccd, setCccd] = useState('');
   const [fullName, setFullName] = useState('');
@@ -152,11 +152,11 @@ export const RegisterPage: React.FC = () => {
                 <div className="flex items-center gap-1.5">
                   <span className="text-base font-bold text-primary tracking-tight">SmartDorm</span>
                   <span className="px-1.5 py-0.5 rounded-full bg-primary-fixed text-primary text-[10px] font-bold">
-                    VNU
+                    VNUA
                   </span>
                 </div>
                 <span className="text-[11px] text-on-surface-variant hidden sm:inline">
-                  Đại học Quốc gia
+                  Học viện Nông nghiệp Việt Nam
                 </span>
               </div>
             </Link>
@@ -320,7 +320,7 @@ export const RegisterPage: React.FC = () => {
                   Kích Hoạt Tài Khoản & Đăng Ký Lưu Trú KTX K24
                 </h1>
                 <p className="text-xs sm:text-sm text-on-surface-variant">
-                  Dành cho tân sinh viên và sinh viên ĐHQG chưa có tài khoản KTX SmartDorm chính thức.
+                  Dành cho tân sinh viên và sinh viên VNUA chưa có tài khoản KTX SmartDorm chính thức.
                 </p>
               </div>
 
@@ -359,29 +359,21 @@ export const RegisterPage: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-                  {/* Trường thành viên */}
+                  {/* Trường */}
                   <div className="space-y-1.5 md:col-span-2">
                     <label className="block text-xs font-bold text-on-surface" htmlFor="university-select">
-                      Trường thành viên / Khoa trực thuộc <span className="text-error">*</span>
+                      Trường <span className="text-error">*</span>
                     </label>
                     <div className="relative">
-                      <select
+                      <input
                         id="university-select"
-                        value={university}
-                        onChange={(e) => setUniversity(e.target.value)}
-                        className="w-full h-11 px-3.5 pr-10 bg-surface-container-low rounded-xl text-xs sm:text-sm text-on-surface appearance-none focus:outline-none focus:bg-surface-container-lowest focus:ring-2 focus:ring-primary border border-outline-variant/30"
-                      >
-                        <option value="">-- Chọn Trường thành viên ĐHQG --</option>
-                        <option value="bk">Trường Đại học Bách Khoa (HCMUT)</option>
-                        <option value="khtn">Trường Đại học Khoa học Tự nhiên (HCMUS)</option>
-                        <option value="khxhnv">Trường Đại học Khoa học Xã hội & Nhân văn (USSH)</option>
-                        <option value="qt">Trường Đại học Quốc Tế (IU)</option>
-                        <option value="cntt">Trường Đại học Công nghệ Thông tin (UIT)</option>
-                        <option value="ktl">Trường Đại học Kinh tế - Luật (UEL)</option>
-                        <option value="yk">Khoa Y - ĐHQG TP.HCM</option>
-                      </select>
-                      <span className="material-symbols-outlined pointer-events-none absolute right-3 top-2.5 text-on-surface-variant text-[20px]">
-                        keyboard_arrow_down
+                        type="text"
+                        value="Học viện Nông nghiệp Việt Nam (VNUA)"
+                        readOnly
+                        className="w-full h-11 px-3.5 bg-surface-container-low rounded-xl text-xs sm:text-sm text-on-surface border border-outline-variant/30"
+                      />
+                      <span className="material-symbols-outlined pointer-events-none absolute right-3 top-2.5 text-primary text-[20px]">
+                        lock
                       </span>
                     </div>
                   </div>
@@ -500,7 +492,7 @@ export const RegisterPage: React.FC = () => {
                   {/* Student Email */}
                   <div className="space-y-1.5">
                     <label className="block text-xs font-bold text-on-surface" htmlFor="student-email">
-                      Email sinh viên ĐHQG <span className="text-error">*</span>
+                      Email sinh viên VNUA <span className="text-error">*</span>
                     </label>
                     <div className="relative">
                       <input
@@ -672,7 +664,7 @@ export const RegisterPage: React.FC = () => {
                         </div>
                       </div>
                       <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">
-                        Khuôn viên trung tâm, gần ĐH Bách Khoa, KHTN, thư viện trung tâm ĐHQG.
+                        Khu vực gần khu giảng đường chính, thư viện và trụ sở Học viện.
                       </p>
                       <span className="mt-3 text-[11px] text-secondary font-bold">
                         Cơ bản tiêu chuẩn • Nhiều cây xanh
@@ -706,7 +698,7 @@ export const RegisterPage: React.FC = () => {
                         </div>
                       </div>
                       <p className="text-xs text-on-surface-variant mt-2 leading-relaxed">
-                        Tòa nhà hiện đại, gần ĐH Công nghệ Thông tin, Kinh tế Luật và trạm Metro.
+                        Khu ký túc xá khu vực ngoại thành, thuận tiện di chuyển và an ninh.
                       </p>
                       <span className="mt-3 text-[11px] text-primary font-bold">
                         Tích hợp điều hòa • Thang máy tốc độ cao
@@ -844,7 +836,7 @@ export const RegisterPage: React.FC = () => {
                 <div className="space-y-1.5 flex-1">
                   <div className="inline-flex items-center gap-1.5 text-primary text-xs font-bold">
                     <span className="material-symbols-outlined text-[16px]">apartment</span>
-                    <span>Không gian sống tiện ích tại KTX Đại học Quốc gia</span>
+                    <span>Không gian sống tiện ích tại KTX Học viện Nông nghiệp Việt Nam</span>
                   </div>
                   <p className="text-sm sm:text-base font-bold text-on-surface">
                     Hệ sinh thái thông minh 24/7 phục vụ việc học tập & rèn luyện
@@ -871,7 +863,7 @@ export const RegisterPage: React.FC = () => {
                   >
                     Tôi cam kết các thông tin khai báo trên là hoàn toàn chính xác và đồng ý tuân thủ toàn bộ{' '}
                     <a className="text-primary font-bold underline underline-offset-2 hover:opacity-80" href="#rules">
-                      Nội quy Sinh viên Ký túc xá Đại học Quốc gia
+                      Nội quy Sinh viên Ký túc xá Học viện Nông nghiệp Việt Nam
                     </a>.
                   </label>
                 </div>
@@ -951,7 +943,7 @@ export const RegisterPage: React.FC = () => {
             <div className="flex items-center gap-1.5">
               <span className="material-symbols-outlined text-primary text-[18px]">help_center</span>
               <span>
-                Hỗ trợ kỹ thuật: <strong>hotro@ktx.vnuhcm.edu.vn</strong>
+                Hỗ trợ kỹ thuật: <strong>hotro@ktx.vnua.edu.vn</strong>
               </span>
             </div>
             <span className="text-outline-variant hidden sm:inline">•</span>
@@ -967,7 +959,7 @@ export const RegisterPage: React.FC = () => {
       <footer className="relative z-20 w-full bg-surface-container-low/90 backdrop-blur-md py-4 border-t border-outline-variant/30">
         <div className="max-w-7xl mx-auto px-4 md:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-2">
-            <span>© 2024 Trung tâm Quản trị KTX - Đại học Quốc gia.</span>
+            <span>© 2024 Trung tâm Quản trị KTX - Học viện Nông nghiệp Việt Nam.</span>
             <span className="hidden md:inline">•</span>
             <span className="flex items-center gap-1 text-secondary font-medium">
               <span className="material-symbols-outlined text-[15px]">verified_user</span>
@@ -985,7 +977,7 @@ export const RegisterPage: React.FC = () => {
             </a>
             <span>•</span>
             <a className="hover:text-primary transition-colors" href="#vnu-id">
-              Hướng dẫn kích hoạt VNU-ID
+              Hướng dẫn kích hoạt tài khoản VNUA
             </a>
           </div>
         </div>

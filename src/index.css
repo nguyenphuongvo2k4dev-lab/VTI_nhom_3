@@ -4,38 +4,38 @@
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", monospace;
 
-  --color-primary: #0037b0;
-  --color-primary-container: #1d4ed8;
+  --color-primary: #0b3a74;
+  --color-primary-container: #174f91;
   --color-on-primary: #ffffff;
-  --color-on-primary-container: #cad3ff;
-  --color-primary-fixed: #dce1ff;
+  --color-on-primary-container: #dcecff;
+  --color-primary-fixed: #dcecff;
 
-  --color-secondary: #006591;
-  --color-secondary-container: #39b8fd;
+  --color-secondary: #287a45;
+  --color-secondary-container: #82c99a;
   --color-on-secondary: #ffffff;
-  --color-on-secondary-container: #004666;
-  --color-secondary-fixed: #c9e6ff;
-  --color-on-secondary-fixed: #001e2f;
+  --color-on-secondary-container: #0a3d1b;
+  --color-secondary-fixed: #d8f0df;
+  --color-on-secondary-fixed: #082f15;
 
-  --color-tertiary: #5311bc;
-  --color-tertiary-container: #6b38d4;
+  --color-tertiary: #b8860b;
+  --color-tertiary-container: #e0c778;
   --color-on-tertiary: #ffffff;
 
-  --color-background: #faf8ff;
-  --color-surface: #faf8ff;
-  --color-on-background: #131b2e;
-  --color-on-surface: #131b2e;
-  --color-on-surface-variant: #434655;
+  --color-background: #f8faf7;
+  --color-surface: #fbfcfa;
+  --color-on-background: #18212b;
+  --color-on-surface: #18212b;
+  --color-on-surface-variant: #4f5b65;
 
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f2f3ff;
-  --color-surface-container: #eaedff;
-  --color-surface-container-high: #e2e7ff;
-  --color-surface-container-highest: #dae2fd;
-  --color-surface-tint: #2151da;
+  --color-surface-container-low: #f2f5f1;
+  --color-surface-container: #edf2ec;
+  --color-surface-container-high: #e3e9e1;
+  --color-surface-container-highest: #d5ded3;
+  --color-surface-tint: #174f91;
 
-  --color-outline: #747686;
-  --color-outline-variant: #c4c5d7;
+  --color-outline: #747e78;
+  --color-outline-variant: #c5cdc4;
 
   --color-error: #ba1a1a;
   --color-error-container: #ffdad6;

@@ -30,7 +30,7 @@ export const CTASection: React.FC = () => {
               </h2>
 
               <p className="text-sm sm:text-base text-on-surface-variant leading-relaxed mb-8 max-w-xl mx-auto">
-                Hơn 12,450 sinh viên ĐHQG đang sử dụng SmartDorm mỗi ngày. Tham gia để trải nghiệm ký túc xá thông minh thế hệ mới.
+                Hơn 12,450 sinh viên VNUA đang sử dụng SmartDorm mỗi ngày. Tham gia để trải nghiệm ký túc xá thông minh thế hệ mới.
               </p>
 
               {/* CTA buttons */}
@@ -79,7 +79,7 @@ export const CTASection: React.FC = () => {
           <span className="hidden sm:inline text-outline-variant">•</span>
           <div className="flex items-center gap-2">
             <span className="material-symbols-outlined text-[18px] text-secondary">mail</span>
-            <span>hotro@ktx.vnuhcm.edu.vn</span>
+            <span>hotro@ktx.vnua.edu.vn</span>
           </div>
           <span className="hidden sm:inline text-outline-variant">•</span>
           <div className="flex items-center gap-2">

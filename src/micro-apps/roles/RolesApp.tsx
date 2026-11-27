@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { eventBus, EVENTS } from '../../core/bus';
+import { api } from '../../core/api';
 
 interface RoleDef {
   id: string;
@@ -99,7 +100,16 @@ export const RolesApp: React.FC = () => {
   const [roles, setRoles] = useState<RoleDef[]>(INITIAL_ROLES);
   const [selectedRole, setSelectedRole] = useState<RoleDef>(roles[0]);
 
-  const togglePermission = (key: keyof RoleDef['permissions']) => {
+  useEffect(() => {
+    void api.getRoles().then((savedRoles) => {
+      if (savedRoles.length) {
+        setRoles(savedRoles as unknown as RoleDef[]);
+        setSelectedRole(savedRoles[0] as unknown as RoleDef);
+      }
+    }).catch(() => undefined);
+  }, []);
+
+  const togglePermission = async (key: keyof RoleDef['permissions']) => {
     if (selectedRole.id === 'ROLE_SUPERADMIN') {
       alert('Không thể hạ quyền của nhóm SuperAdmin');
       return;
@@ -111,9 +121,17 @@ export const RolesApp: React.FC = () => {
         [key]: !selectedRole.permissions[key]
       }
     };
+    const nextRoles = roles.map(r => r.id === updated.id ? updated : r);
     setSelectedRole(updated);
-    setRoles(prev => prev.map(r => r.id === updated.id ? updated : r));
-    eventBus.emit(EVENTS.SHOW_TOAST, `Đã cập nhật quyền hạn cho nhóm "${selectedRole.name}"`);
+    setRoles(nextRoles);
+    try {
+      await api.updateRoles(nextRoles);
+      eventBus.emit(EVENTS.SHOW_TOAST, `Đã cập nhật quyền hạn cho nhóm "${selectedRole.name}"`);
+    } catch (error) {
+      setRoles(roles);
+      setSelectedRole(selectedRole);
+      eventBus.emit(EVENTS.SHOW_TOAST, error instanceof Error ? error.message : 'Không thể lưu phân quyền.');
+    }
   };
 
   return (
@@ -124,7 +142,7 @@ export const RolesApp: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-on-surface">Vai Trò & Phân Quyền RBAC</h1>
         </div>
         <p className="text-xs text-on-surface-variant">
-          Quản lý ma trận truy cập bảo mật dựa trên vai trò (Role-Based Access Control) chuẩn ĐHQG
+          Quản lý ma trận truy cập bảo mật dựa trên vai trò (Role-Based Access Control) chuẩn VNUA
         </p>
       </div>
 

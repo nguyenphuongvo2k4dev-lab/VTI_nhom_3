@@ -8,20 +8,22 @@ interface TopHeaderProps {
   onOpenCommandPalette: () => void;
   onToggleNotifications: () => void;
   notificationCount: number;
+  sidebarCollapsed: boolean;
 }
 
 export const TopHeader: React.FC<TopHeaderProps> = ({
   onToggleMobileMenu,
   onOpenCommandPalette,
   onToggleNotifications,
-  notificationCount
+  notificationCount,
+  sidebarCollapsed
 }) => {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const navigate = useNavigate();
   const logout = useStore((state) => state.logout);
 
   return (
-    <header className="fixed top-0 left-0 lg:left-72 right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md z-30 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/30">
+    <header className={`fixed top-0 left-0 ${sidebarCollapsed ? 'lg:left-20' : 'lg:left-72'} right-0 h-16 bg-surface-container-lowest/95 backdrop-blur-md z-30 shadow-[0_1px_8px_rgba(0,0,0,0.04)] border-b border-outline-variant/30 transition-[left] duration-300`}>
       <div className="h-16 w-full px-4 lg:px-6 flex items-center justify-between gap-3">
         {/* Left: Hamburger for mobile + Search Input */}
         <div className="flex items-center gap-2 flex-1 max-w-xl">
@@ -58,7 +60,7 @@ export const TopHeader: React.FC<TopHeaderProps> = ({
           {/* Cloud Environment status */}
           <div className="hidden xl:flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed text-xs font-semibold">
             <span className="material-symbols-outlined text-[16px]">cloud_done</span>
-            <span>Production - Cloud ĐHQG</span>
+            <span>Hệ thống VNUA • Đang vận hành</span>
           </div>
 
           {/* Quick Actions (Desktop) */}

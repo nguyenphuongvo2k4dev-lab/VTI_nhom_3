@@ -224,7 +224,7 @@ const defaultAuditLogs: AuditLog[] = [
     payload: {
       failedAttempts: 6,
       lockDurationMinutes: 30,
-      clientLocation: 'TP. Thủ Đức, TP.HCM'
+      clientLocation: 'TP. Thủ Đức, Hà Nội'
     }
   },
   {
@@ -259,7 +259,7 @@ const defaultAuditLogs: AuditLog[] = [
     user: {
       name: 'Batch Sync VNU',
       role: 'Tự động',
-      email: 'sync-service@vnu.edu.vn',
+      email: 'sync-service@vnua.edu.vn',
       avatarInitials: 'SSO',
       avatarBg: 'bg-primary-container'
     },
@@ -274,7 +274,7 @@ const defaultAuditLogs: AuditLog[] = [
     payload: {
       batchId: 'BATCH_2024_OCT_K24',
       totalImported: 142,
-      dataSource: 'Portal Tuyển sinh ĐHQG TP.HCM'
+      dataSource: 'Portal Tuyển sinh VNUA'
     }
   }
 ];
@@ -436,7 +436,7 @@ interface RoomRequest extends Document {
   id: string;
   studentId: string;
   studentName: string;
-  type: 'transfer' | 'renewal';
+  type: 'transfer' | 'renewal' | 'overnight' | 'study-room' | 'feedback';
   detail: string;
   status: 'pending' | 'approved' | 'rejected';
   createdAt: string;
@@ -1075,6 +1075,47 @@ app.patch('/api/student/info', asyncRoute(async (req, res) => {
   res.json({ success: true, profile: updatedProfile });
 }));
 
+app.patch('/api/student/password', asyncRoute(async (req, res) => {
+  const studentId = requireStudentSession(req, res);
+  if (!studentId) return;
+  const currentPassword = typeof req.body?.currentPassword === 'string' ? req.body.currentPassword : '';
+  const newPassword = typeof req.body?.newPassword === 'string' ? req.body.newPassword : '';
+  if (!currentPassword || typeof newPassword !== 'string' || newPassword.length < 8 ||
+    !/[a-z]/.test(newPassword) || !/[A-Z]/.test(newPassword) ||
+    !/\d/.test(newPassword) || !/[^A-Za-z0-9]/.test(newPassword)) {
+    res.status(400).json({ error: 'Mật khẩu mới phải có ít nhất 8 ký tự, gồm chữ hoa, chữ thường, số và ký tự đặc biệt.' });
+    return;
+  }
+
+  const [user, registered] = await Promise.all([
+    collection<StoredUser>('users').findOne({ studentId, role: 'student' }),
+    collection<RegisteredStudent>('registeredStudents').findOne({ studentId })
+  ]);
+  const account = user?.passwordSalt && user.passwordHash
+    ? { passwordSalt: user.passwordSalt, passwordHash: user.passwordHash }
+    : registered?.passwordSalt && registered.passwordHash
+      ? { passwordSalt: registered.passwordSalt, passwordHash: registered.passwordHash }
+      : null;
+  if (!account) {
+    res.status(404).json({ error: 'Không tìm thấy tài khoản sinh viên.' });
+    return;
+  }
+  const submittedHash = scryptSync(currentPassword, account.passwordSalt, 64);
+  const storedHash = Buffer.from(account.passwordHash, 'hex');
+  if (submittedHash.length !== storedHash.length || !timingSafeEqual(submittedHash, storedHash)) {
+    res.status(401).json({ error: 'Mật khẩu hiện tại không chính xác.' });
+    return;
+  }
+
+  const passwordSalt = randomBytes(16).toString('hex');
+  const passwordHash = scryptSync(newPassword, passwordSalt, 64).toString('hex');
+  await Promise.all([
+    collection<StoredUser>('users').updateOne({ studentId, role: 'student' }, { $set: { passwordSalt, passwordHash } }),
+    collection<RegisteredStudent>('registeredStudents').updateOne({ studentId }, { $set: { passwordSalt, passwordHash } })
+  ]);
+  res.json({ success: true, message: 'Đổi mật khẩu thành công.' });
+}));
+
 app.get('/api/student/bills', asyncRoute(async (_req, res) => {
   const studentId = requireStudentSession(_req, res);
   if (!studentId) return;
@@ -1154,7 +1195,7 @@ app.post('/api/student/room-requests', asyncRoute(async (req, res) => {
   const studentId = requireStudentSession(req, res);
   if (!studentId) return;
   const { type, detail } = req.body ?? {};
-  if (!['transfer', 'renewal'].includes(type) || typeof detail !== 'string' ||
+  if (!['transfer', 'renewal', 'overnight', 'study-room', 'feedback'].includes(type) || typeof detail !== 'string' ||
     detail.trim().length < 5 || detail.trim().length > 1000) {
     res.status(400).json({ error: 'Loại yêu cầu hoặc nội dung không hợp lệ.' });
     return;
@@ -1561,7 +1602,7 @@ app.post('/api/student/ai-chat', asyncRoute(async (req, res) => {
       ? `Hóa đơn ${bill.month} của bạn là ${bill.amount.toLocaleString('vi-VN')} đ, hạn nộp ${bill.dueDate}. Trạng thái: ${bill.statusText}.`
       : 'Hiện chưa có hóa đơn nào được ghi nhận cho tài khoản của bạn.';
   } else if (msgLower.includes('giới nghiêm') || msgLower.includes('nội quy') || msgLower.includes('mấy giờ')) {
-    reply = 'Theo Nội quy KTX ĐHQG: Cổng tòa nhà khóa lúc 23:00 hàng ngày. Nếu cần về muộn do học tập hoặc công việc, bạn vui lòng bấm nút "Đăng ký tạm vắng qua đêm" trên ứng dụng trước 22:30 nhé!';
+    reply = 'Theo Nội quy KTX VNUA: Cổng tòa nhà khóa lúc 23:00 hàng ngày. Nếu cần về muộn do học tập hoặc công việc, bạn vui lòng bấm nút "Đăng ký tạm vắng qua đêm" trên ứng dụng trước 22:30 nhé!';
   } else if (msgLower.includes('chuyển phòng') || msgLower.includes('gia hạn')) {
     const request = await collection<RoomRequest>('roomRequests')
       .find({ studentId }, { projection: { _id: 0 } })
@@ -1846,6 +1887,46 @@ app.put('/api/tariffs', asyncRoute(async (req, res) => {
   await tariffs.deleteMany({ id: { $nin: updatedTariffs.map((item) => item.id) } });
   const savedTariffs = await tariffs.find({}, { projection: { _id: 0 } }).toArray();
   res.json({ success: true, tariffs: savedTariffs });
+}));
+
+app.get('/api/system-config', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const config = await collection<Document>('systemConfig').findOne({ key: 'main' }, { projection: { _id: 0, key: 0 } });
+  res.json(config || {});
+}));
+
+app.put('/api/system-config', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const allowedKeys = ['ssoEndpoint', 'redisHost', 'mqttBroker', 'autoBackupTime', 'maxLoginAttempts', 'ssoEnabled', 'rfidAutoScan', 'rateLimit', 'maintenanceMode'];
+  const config: Record<string, unknown> = {};
+  for (const key of allowedKeys) {
+    if (Object.prototype.hasOwnProperty.call(req.body, key)) config[key] = req.body[key];
+  }
+  await collection<Document>('systemConfig').updateOne(
+    { key: 'main' },
+    { $set: { key: 'main', ...config, updatedAt: new Date().toISOString() } },
+    { upsert: true }
+  );
+  res.json({ success: true, config });
+}));
+
+app.get('/api/roles', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const roles = await collection<Document>('roles').find({}, { projection: { _id: 0 } }).toArray();
+  res.json(roles);
+}));
+
+app.put('/api/roles', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  if (!Array.isArray(req.body?.roles)) {
+    res.status(400).json({ error: 'Danh sách vai trò không hợp lệ.' });
+    return;
+  }
+  const roles = collection<Document>('roles');
+  await roles.bulkWrite(req.body.roles.map((role: Record<string, unknown>) => ({
+    replaceOne: { filter: { id: role.id }, replacement: role, upsert: true }
+  })));
+  res.json({ success: true, roles: req.body.roles });
 }));
 
 app.get('/api/security-alerts', asyncRoute(async (_req, res) => {

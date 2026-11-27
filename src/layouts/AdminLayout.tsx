@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useStore } from '../store/useStore';
 import { Sidebar as AdminSidebar } from '../components/shell/Sidebar';
@@ -12,10 +12,12 @@ import { AuditDetailModal } from '../components/modals/AuditDetailModal';
 import { QuickConfigModal } from '../components/modals/QuickConfigModal';
 import { MaintenanceTicketModal } from '../components/modals/MaintenanceTicketModal';
 import { MicroAppId } from '../core/types';
+import { eventBus, EVENTS } from '../core/bus';
 
 export const AdminLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const {
     mobileMenuOpen,
@@ -72,6 +74,20 @@ export const AdminLayout: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    const cleanups = [
+      eventBus.on(EVENTS.OPEN_ADD_USER, () => setAddUserOpen(true)),
+      eventBus.on(EVENTS.OPEN_BACKUP, () => setBackupOpen(true)),
+      eventBus.on(EVENTS.OPEN_TARIFFS, () => setTariffModalOpen(true)),
+      eventBus.on(EVENTS.OPEN_QUICK_CONFIG, () => setQuickConfigOpen(true)),
+      eventBus.on(EVENTS.OPEN_TICKET, () => setTicketModalOpen(true)),
+      eventBus.on(EVENTS.NAVIGATE, (id) => {
+        if (typeof id === 'string') navigate(adminIdToPath(id as MicroAppId));
+      })
+    ];
+    return () => cleanups.forEach((cleanup) => cleanup());
+  }, [navigate, setAddUserOpen, setBackupOpen, setTariffModalOpen, setQuickConfigOpen, setTicketModalOpen]);
+
   const activeAlertsCount = securityAlerts.filter(a => a.status === 'active').length;
 
   return (
@@ -86,6 +102,8 @@ export const AdminLayout: React.FC = () => {
         mobileOpen={mobileMenuOpen}
         onCloseMobile={() => setMobileMenuOpen(false)}
         alertCount={activeAlertsCount}
+        collapsed={sidebarCollapsed}
+        onToggleCollapsed={() => setSidebarCollapsed((collapsed) => !collapsed)}
       />
 
       {/* Admin Top Header */}
@@ -94,10 +112,11 @@ export const AdminLayout: React.FC = () => {
         onOpenCommandPalette={() => setCommandPaletteOpen(true)}
         onToggleNotifications={() => setNotificationDrawerOpen(!notificationDrawerOpen)}
         notificationCount={activeAlertsCount}
+        sidebarCollapsed={sidebarCollapsed}
       />
 
       {/* Main Outlet */}
-      <div className="lg:pl-72 min-h-screen flex flex-col">
+      <div className={`${sidebarCollapsed ? 'lg:pl-20' : 'lg:pl-72'} min-h-screen flex flex-col transition-[padding] duration-300`}>
         <main className="w-full pt-16 px-4 sm:px-6 lg:px-8 py-6 flex-1 max-w-[1600px]">
 
 
