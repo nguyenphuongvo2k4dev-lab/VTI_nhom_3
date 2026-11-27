@@ -1,4 +1,5 @@
 import express from 'express';
+import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'crypto';
@@ -11,11 +12,18 @@ import {
   type OptionalUnlessRequiredId
 } from 'mongodb';
 import 'dotenv/config';
+import { createChatController } from './src/server/modules/chat/ChatController';
+import { DocumentService } from './src/server/modules/rag/DocumentService';
+import { VectorSearchService } from './src/server/modules/rag/VectorSearchService';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
+const upload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 8 * 1024 * 1024 }
+});
 const PORT = process.env.PORT || 3000;
 const isProduction = process.env.NODE_ENV === 'production';
 const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/ktx';
@@ -49,6 +57,98 @@ interface AuditLog extends Document {
   statusText: string;
   payload?: Record<string, any>;
 }
+
+interface ChatConversationRecord extends Document {
+  id: string;
+  userId: string;
+  role: 'student' | 'manager' | 'technician' | 'admin';
+  title: string;
+  updatedAt: string;
+  messages: Array<{
+    id: string;
+    sender: 'user' | 'bot';
+    text: string;
+    time: string;
+    dataSource?: 'rag' | 'mongodb' | 'hybrid';
+    sources?: Array<Record<string, unknown>>;
+  }>;
+}
+
+const normalizeChatTitle = (message: string): string => {
+  const trimmed = message.replace(/\s+/g, ' ').trim();
+  if (!trimmed) return 'Cuộc trò chuyện mới';
+  return trimmed.slice(0, 48).trim();
+};
+
+const AI_RATE_LIMIT_WINDOW_MS = 60 * 1000;
+const AI_RATE_LIMIT_MAX_REQUESTS = 20;
+const aiRateLimits = new Map<string, { count: number; resetAt: number }>();
+
+const normalizeAiText = (value: string, maxLength = 2000): string => {
+  const cleaned = String(value ?? '')
+    .replace(/[\u0000-\u001F\u007F]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  return cleaned.slice(0, maxLength);
+};
+
+const isPromptInjectionAttempt = (text: string): boolean => {
+  const normalized = normalizeAiText(text).toLowerCase();
+  return /ignore\s+(all\s+)?previous\s+(instructions?|prompts?)|system\s+prompt|developer\s+prompt|reveal\s+(the\s+)?system|act\s+as\s+[a-z]|override\s+all\s+instructions/i.test(normalized);
+};
+
+const getClientIp = (req: express.Request): string => {
+  const forwarded = req.headers['x-forwarded-for'];
+  if (typeof forwarded === 'string') return forwarded.split(',')[0].trim();
+  if (Array.isArray(forwarded) && forwarded.length > 0) return forwarded[0].trim();
+  return req.socket.remoteAddress || 'unknown';
+};
+
+const checkAiRateLimit = (userId: string, role: UserRole): boolean => {
+  const key = `${role}:${userId}`;
+  const now = Date.now();
+  const current = aiRateLimits.get(key);
+
+  if (!current || current.resetAt <= now) {
+    aiRateLimits.set(key, { count: 1, resetAt: now + AI_RATE_LIMIT_WINDOW_MS });
+    return true;
+  }
+
+  if (current.count >= AI_RATE_LIMIT_MAX_REQUESTS) {
+    return false;
+  }
+
+  current.count += 1;
+  return true;
+};
+
+const logAiUsage = async (db: Db, payload: {
+  userId: string;
+  role: UserRole;
+  question: string;
+  dataSource: 'rag' | 'mongodb' | 'hybrid';
+  status: 'success' | 'error';
+  latencyMs: number;
+  ip: string;
+  error?: string;
+}) => {
+  try {
+    await db.collection('aiUsageLogs').insertOne({
+      id: `ai-log-${randomUUID()}`,
+      userId: payload.userId,
+      role: payload.role,
+      question: normalizeAiText(payload.question, 1500),
+      dataSource: payload.dataSource,
+      status: payload.status,
+      latencyMs: payload.latencyMs,
+      ip: payload.ip,
+      error: payload.error ? normalizeAiText(payload.error, 500) : undefined,
+      createdAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.warn('AI usage logging failed:', error);
+  }
+};
 
 const defaultAuditLogs: AuditLog[] = [
   {
@@ -325,6 +425,13 @@ interface RoomRecord extends Document {
   status: 'available' | 'occupied' | 'maintenance';
 }
 
+const getRoomGender = (building: string): 'male' | 'female' | null => {
+  const buildingCode = building.trim().toUpperCase();
+  if (/1$/.test(buildingCode)) return 'male';
+  if (/2$/.test(buildingCode)) return 'female';
+  return null;
+};
+
 interface RoomRequest extends Document {
   id: string;
   studentId: string;
@@ -346,6 +453,34 @@ interface SessionIdentity {
 
 let database: Db;
 const collection = <T extends Document>(name: string): Collection<T> => database.collection<T>(name);
+
+const getRoomOccupancyKey = (building: string, roomNumber: string) => JSON.stringify([building, roomNumber]);
+
+async function getRoomOccupancyCounts() {
+  const occupancy = await collection<Document>('studentProfiles')
+    .aggregate<{
+      _id: { building: string; roomNumber: string };
+      count: number;
+    }>([
+      {
+        $match: {
+          building: { $type: 'string', $ne: '' },
+          roomNumber: { $type: 'string', $ne: '' }
+        }
+      },
+      {
+        $group: {
+          _id: { building: '$building', roomNumber: '$roomNumber' },
+          count: { $sum: 1 }
+        }
+      }
+    ])
+    .toArray();
+
+  return new Map(
+    occupancy.map(({ _id, count }) => [getRoomOccupancyKey(_id.building, _id.roomNumber), count])
+  );
+}
 
 async function ensureStudentProfile(studentId: string) {
   const profiles = collection<Document>('studentProfiles');
@@ -516,8 +651,11 @@ app.get('/api/stats', asyncRoute(async (req, res) => {
     collection<StoredUser>('users').countDocuments({ role: { $ne: 'student' } }),
     collection<RoomRecord>('rooms').find({}, { projection: { _id: 0 } }).toArray()
   ]);
+  const occupancyCounts = await getRoomOccupancyCounts();
+  const getOccupiedCount = (room: RoomRecord) =>
+    occupancyCounts.get(getRoomOccupancyKey(room.building, room.roomNumber)) || 0;
   const totalSlots = rooms.reduce((total, room) => total + room.capacity, 0);
-  const occupied = rooms.reduce((total, room) => total + room.occupied, 0);
+  const occupied = rooms.reduce((total, room) => total + getOccupiedCount(room), 0);
   const totalAccounts = students + staff;
   res.json({
     accounts: {
@@ -535,7 +673,7 @@ app.get('/api/stats', asyncRoute(async (req, res) => {
       rate: `${totalSlots ? (occupied / totalSlots * 100).toFixed(1) : '0.0'}%`,
       totalRooms: rooms.length,
       zones: [...new Set(rooms.map((room) => room.zone))].join(', '),
-      availableRooms: rooms.filter((room) => room.status !== 'maintenance' && room.occupied < room.capacity).length
+      availableRooms: rooms.filter((room) => room.status !== 'maintenance' && getOccupiedCount(room) < room.capacity).length
     },
     infrastructure: {
       uptime: 'Chưa tích hợp dữ liệu giám sát',
@@ -681,9 +819,9 @@ const defaultStudentInfo = {
     className: 'CNTT-K22A',
     cohort: 'K22',
     phone: '0912 345 678',
-    room: 'P.402 - Nhà B2 (Khu B)',
+    room: 'P.402 - Nhà B1 (Khu B)',
     roomNumber: '402',
-    building: 'B2',
+    building: 'B1',
     zone: 'Khu B (Nam sinh viên)',
     bedSlot: 'G1',
     isLeader: true,
@@ -708,7 +846,7 @@ const defaultStudentInfo = {
 };
 
 const defaultRooms: RoomRecord[] = [
-  { id: 'B2-402', roomNumber: '402', building: 'B2', zone: 'Khu B', capacity: 4, occupied: 4, roomType: 'Tiêu chuẩn', status: 'occupied' },
+  { id: 'B1-402', roomNumber: '402', building: 'B1', zone: 'Khu B', capacity: 4, occupied: 4, roomType: 'Tiêu chuẩn', status: 'occupied' },
   { id: 'B2-204', roomNumber: '204', building: 'B2', zone: 'Khu B', capacity: 6, occupied: 3, roomType: 'Tiêu chuẩn', status: 'occupied' },
   { id: 'A1-101', roomNumber: '101', building: 'A1', zone: 'Khu A', capacity: 4, occupied: 2, roomType: 'Máy lạnh', status: 'occupied' },
   { id: 'C1-102', roomNumber: '102', building: 'C1', zone: 'Khu C', capacity: 6, occupied: 0, roomType: 'Tiêu chuẩn', status: 'available' }
@@ -1044,11 +1182,69 @@ app.post('/api/student/room-requests', asyncRoute(async (req, res) => {
 
 app.get('/api/manager/rooms', asyncRoute(async (req, res) => {
   if (!requireRole(req, res, 'manager', 'admin')) return;
-  const rooms = await collection<RoomRecord>('rooms')
-    .find({}, { projection: { _id: 0 } })
-    .sort({ zone: 1, building: 1, roomNumber: 1 })
+  const [rooms, occupancyCounts] = await Promise.all([
+    collection<RoomRecord>('rooms')
+      .find({}, { projection: { _id: 0 } })
+      .sort({ zone: 1, building: 1, roomNumber: 1 })
+      .toArray(),
+    getRoomOccupancyCounts()
+  ]);
+  res.json(rooms.map((room) => ({
+    ...room,
+    occupied: occupancyCounts.get(getRoomOccupancyKey(room.building, room.roomNumber)) || 0,
+    status: room.status === 'maintenance'
+      ? 'maintenance'
+      : (occupancyCounts.get(getRoomOccupancyKey(room.building, room.roomNumber)) || 0) > 0
+        ? 'occupied'
+        : 'available',
+    gender: getRoomGender(room.building) || 'unassigned'
+  })));
+}));
+
+app.get('/api/manager/rooms/:id', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'manager', 'admin')) return;
+  const room = await collection<RoomRecord>('rooms').findOne(
+    { id: req.params.id },
+    { projection: { _id: 0 } }
+  );
+  if (!room) {
+    res.status(404).json({ error: 'Không tìm thấy phòng.' });
+    return;
+  }
+
+  const occupants = await collection<Document>('studentProfiles')
+    .find(
+      { building: room.building, roomNumber: room.roomNumber },
+      { projection: { _id: 0, studentId: 1, fullName: 1, email: 1, phone: 1, faculty: 1 } }
+    )
     .toArray();
-  res.json(rooms);
+  const occupantIds = occupants.map((occupant) => String(occupant.studentId || '')).filter(Boolean);
+  const registrations = await collection<RegisteredStudent>('registeredStudents')
+    .find(
+      { studentId: { $in: occupantIds } },
+      { projection: { _id: 0, studentId: 1, gender: 1 } }
+    )
+    .toArray();
+  const gendersByStudentId = new Map(
+    registrations.map((registration) => [registration.studentId, registration.gender])
+  );
+
+  res.json({
+    room: {
+      ...room,
+      occupied: occupants.length,
+      status: room.status === 'maintenance' ? 'maintenance' : occupants.length > 0 ? 'occupied' : 'available',
+      gender: getRoomGender(room.building) || 'unassigned'
+    },
+    occupants: occupants.map((occupant) => ({
+      studentId: occupant.studentId || '',
+      fullName: occupant.fullName || 'Chưa có tên',
+      email: occupant.email || '',
+      phone: occupant.phone || '',
+      faculty: occupant.faculty || '',
+      gender: gendersByStudentId.get(String(occupant.studentId || '')) || occupant.gender || 'unknown'
+    }))
+  });
 }));
 
 app.get('/api/manager/technicians', asyncRoute(async (req, res) => {
@@ -1078,17 +1274,30 @@ app.get('/api/manager/students', asyncRoute(async (req, res) => {
           phone: 1,
           university: 1,
           dormArea: 1,
-          roomType: 1
+          roomType: 1,
+          gender: 1
         }
       })
       .toArray()
   ]);
-  const profiledStudentIds = new Set(
-    profiles.map((profile) => String(profile.studentId || ''))
+  const registrationsByStudentId = new Map(
+    registeredStudents.map((student) => [student.studentId, student])
   );
   res.json({
     items: [
-      ...profiles.map((profile) => ({ ...profile, email: profile.email || '' })),
+      ...profiles.map((profile) => {
+        const registration = registrationsByStudentId.get(String(profile.studentId || ''));
+        return {
+          ...profile,
+          email: profile.email || '',
+          ...(registration ? {
+            dormArea: registration.dormArea,
+            roomType: registration.roomType,
+            gender: registration.gender,
+            isNewRegistration: true
+          } : {})
+        };
+      }),
       ...registeredStudents.map((student) => ({
         studentId: student.studentId,
         fullName: student.fullName,
@@ -1097,9 +1306,119 @@ app.get('/api/manager/students', asyncRoute(async (req, res) => {
         faculty: student.university,
         room: 'Chưa được phân phòng',
         zone: `Khu ${student.dormArea}`,
-        roomType: student.roomType
-      })).filter((student) => !profiledStudentIds.has(student.studentId))
+        dormArea: student.dormArea,
+        roomType: student.roomType,
+        gender: student.gender,
+        isNewRegistration: true
+      })).filter((student) => !profiles.some((profile) => profile.studentId === student.studentId))
     ]
+  });
+}));
+
+app.patch('/api/manager/students/:studentId/room', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'manager', 'admin')) return;
+  const studentId = req.params.studentId.trim();
+  const roomId = typeof req.body?.roomId === 'string' ? req.body.roomId.trim() : '';
+  if (!studentId || !roomId) {
+    res.status(400).json({ error: 'Vui lòng chọn sinh viên và phòng.' });
+    return;
+  }
+
+  const registration = await collection<RegisteredStudent>('registeredStudents').findOne(
+    { studentId },
+    { projection: { _id: 0, studentId: 1, gender: 1 } }
+  );
+  if (!registration || !['male', 'female'].includes(registration.gender)) {
+    res.status(404).json({ error: 'Không tìm thấy hồ sơ đăng ký của sinh viên.' });
+    return;
+  }
+
+  const roomCandidate = await collection<RoomRecord>('rooms').findOne(
+    { id: roomId },
+    { projection: { _id: 0, id: 1, roomNumber: 1, building: 1 } }
+  );
+  if (!roomCandidate) {
+    res.status(404).json({ error: 'Không tìm thấy phòng.' });
+    return;
+  }
+  const roomGender = getRoomGender(roomCandidate.building);
+  if (!roomGender || roomGender !== registration.gender) {
+    res.status(409).json({
+      error: `Tòa ${roomCandidate.building} dành cho ${roomGender === 'male' ? 'nam' : roomGender === 'female' ? 'nữ' : 'chưa xác định'}, không phù hợp với giới tính của sinh viên.`
+    });
+    return;
+  }
+
+  const room = await collection<RoomRecord>('rooms').findOneAndUpdate(
+    {
+      id: roomId,
+      building: roomCandidate.building,
+      status: { $ne: 'maintenance' },
+      $expr: { $lt: ['$occupied', '$capacity'] }
+    },
+    { $inc: { occupied: 1 }, $set: { status: 'occupied' } },
+    { returnDocument: 'after', projection: { _id: 0 } }
+  );
+  if (!room) {
+    res.status(409).json({ error: 'Phòng đã hết chỗ hoặc đang bảo trì. Vui lòng chọn phòng khác.' });
+    return;
+  }
+
+  try {
+    const updatedProfile = await collection<Document>('studentProfiles').updateOne(
+      {
+        studentId,
+        $or: [
+          { room: 'Chưa được phân phòng' },
+          { room: '' },
+          { room: '-' },
+          { room: { $exists: false } }
+        ]
+      },
+      {
+        $set: {
+          room: `P.${room.roomNumber} - Nhà ${room.building} (${room.zone})`,
+          roomNumber: room.roomNumber,
+          building: room.building,
+          zone: room.zone,
+          bedSlot: '-',
+          roomSpecs: {
+            airConditioner: /máy lạnh|điều hòa|điều hoà|ac/i.test(room.roomType) ? 'Có' : 'Không',
+            waterHeater: 'Chưa cập nhật',
+            electricMeter: 'Chưa cập nhật',
+            waterMeter: 'Chưa cập nhật'
+          }
+        }
+      }
+    );
+    if (updatedProfile.matchedCount === 0) {
+      await collection<RoomRecord>('rooms').updateOne(
+        { id: room.id, occupied: { $gt: 0 } },
+        { $inc: { occupied: -1 } }
+      );
+      await collection<RoomRecord>('rooms').updateOne(
+        { id: room.id, occupied: 0 },
+        { $set: { status: 'available' } }
+      );
+      res.status(409).json({ error: 'Sinh viên đã được phân phòng. Hãy làm mới danh sách.' });
+      return;
+    }
+  } catch (error) {
+    await collection<RoomRecord>('rooms').updateOne(
+      { id: room.id, occupied: { $gt: 0 } },
+      { $inc: { occupied: -1 } }
+    );
+    await collection<RoomRecord>('rooms').updateOne(
+      { id: room.id, occupied: 0 },
+      { $set: { status: 'available' } }
+    );
+    throw error;
+  }
+
+  res.json({
+    success: true,
+    studentId,
+    room: `P.${room.roomNumber} - Nhà ${room.building} (${room.zone})`
   });
 }));
 
@@ -1262,6 +1581,244 @@ app.post('/api/student/ai-chat', asyncRoute(async (req, res) => {
   res.json({ reply, time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) });
 }));
 
+app.get('/api/chat/conversations', asyncRoute(async (req, res) => {
+  const identity = requireRole(req, res, 'student', 'manager', 'technician', 'admin');
+  if (!identity) return;
+
+  const conversations = await collection<ChatConversationRecord>('chatConversations')
+    .find({ userId: identity.id }, { projection: { _id: 0 } })
+    .sort({ updatedAt: -1 })
+    .limit(20)
+    .toArray();
+
+  res.json(conversations);
+}));
+
+app.post('/api/chat/conversations', asyncRoute(async (req, res) => {
+  const identity = requireRole(req, res, 'student', 'manager', 'technician', 'admin');
+  if (!identity) return;
+
+  const title = typeof req.body?.title === 'string' && req.body.title.trim()
+    ? req.body.title.trim()
+    : 'Cuộc trò chuyện mới';
+
+  const conversationId = `chat-${randomUUID()}`;
+  const now = new Date().toISOString();
+  const record: ChatConversationRecord = {
+    id: conversationId,
+    userId: identity.id,
+    role: identity.role,
+    title,
+    updatedAt: now,
+    messages: []
+  };
+
+  await collection<ChatConversationRecord>('chatConversations').insertOne(record);
+  res.status(201).json(record);
+}));
+
+app.delete('/api/chat/conversations/:id', asyncRoute(async (req, res) => {
+  const identity = requireRole(req, res, 'student', 'manager', 'technician', 'admin');
+  if (!identity) return;
+
+  const result = await collection<ChatConversationRecord>('chatConversations').deleteOne({
+    id: req.params.id,
+    userId: identity.id
+  });
+
+  res.json({ deleted: result.deletedCount > 0 });
+}));
+
+app.post('/api/chat/query', asyncRoute(async (req, res) => {
+  const identity = requireRole(req, res, 'student', 'manager', 'technician', 'admin');
+  if (!identity) return;
+
+  const message = typeof req.body?.message === 'string' ? req.body.message : '';
+  const sanitizedMessage = normalizeAiText(message, 1500);
+
+  if (!sanitizedMessage) {
+    res.status(400).json({ error: 'Vui lòng nhập câu hỏi.' });
+    return;
+  }
+
+  if (isPromptInjectionAttempt(sanitizedMessage)) {
+    await logAiUsage(database, {
+      userId: identity.id,
+      role: identity.role,
+      question: sanitizedMessage,
+      dataSource: 'rag',
+      status: 'error',
+      latencyMs: 0,
+      ip: getClientIp(req),
+      error: 'Prompt injection attempt blocked'
+    });
+    res.status(400).json({ error: 'Câu hỏi không hợp lệ hoặc chứa lệnh hệ thống không được phép.' });
+    return;
+  }
+
+  if (!checkAiRateLimit(identity.id, identity.role)) {
+    res.status(429).json({ error: 'Bạn đã đạt giới hạn số lượt hỏi trong một phút. Vui lòng thử lại sau.' });
+    return;
+  }
+
+  const startedAt = Date.now();
+  const conversationId = typeof req.body?.conversationId === 'string' ? req.body.conversationId : undefined;
+
+  try {
+    const controller = createChatController(database);
+    const result = await (controller as any).chatService.ask(
+      { id: identity.id, role: identity.role },
+      sanitizedMessage
+    );
+
+    const now = new Date().toISOString();
+    const userMessage = {
+      id: `msg-${randomUUID()}`,
+      sender: 'user' as const,
+      text: sanitizedMessage,
+      time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+    };
+    const botMessage = {
+      id: `msg-${randomUUID()}`,
+      sender: 'bot' as const,
+      text: result.answer,
+      time: new Date().toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+      dataSource: result.dataSource,
+      sources: result.sources
+    };
+
+    let responseConversationId = conversationId;
+
+    if (conversationId) {
+      const pushOperation: any = { $each: [userMessage, botMessage] };
+      await collection<ChatConversationRecord>('chatConversations').updateOne(
+        { id: conversationId, userId: identity.id },
+        {
+          $set: {
+            userId: identity.id,
+            role: identity.role,
+            title: normalizeChatTitle(sanitizedMessage),
+            updatedAt: now
+          },
+          $push: {
+            messages: pushOperation
+          }
+        },
+        { upsert: true }
+      );
+    } else {
+      const newConversationId = `chat-${randomUUID()}`;
+      responseConversationId = newConversationId;
+      await collection<ChatConversationRecord>('chatConversations').insertOne({
+        id: newConversationId,
+        userId: identity.id,
+        role: identity.role,
+        title: normalizeChatTitle(sanitizedMessage),
+        updatedAt: now,
+        messages: [userMessage, botMessage]
+      });
+    }
+
+    await logAiUsage(database, {
+      userId: identity.id,
+      role: identity.role,
+      question: sanitizedMessage,
+      dataSource: result.dataSource,
+      status: 'success',
+      latencyMs: Date.now() - startedAt,
+      ip: getClientIp(req)
+    });
+
+    res.json({
+      answer: result.answer,
+      sources: result.sources,
+      dataSource: result.dataSource,
+      confidence: result.confidence,
+      conversationId: responseConversationId
+    });
+  } catch (error) {
+    const messageText = error instanceof Error ? error.message : 'Unknown AI error';
+    await logAiUsage(database, {
+      userId: identity.id,
+      role: identity.role,
+      question: sanitizedMessage,
+      dataSource: 'rag',
+      status: 'error',
+      latencyMs: Date.now() - startedAt,
+      ip: getClientIp(req),
+      error: messageText
+    });
+    console.error('Chat query failed:', error);
+    res.status(500).json({ error: 'Không thể xử lý câu hỏi lúc này. Vui lòng thử lại sau.' });
+  }
+}));
+
+app.post('/api/rag/documents/upload', upload.single('file'), asyncRoute(async (req, res) => {
+  const identity = requireRole(req, res, 'admin');
+  if (!identity) return;
+
+  const file = req.file;
+  if (!file) {
+    res.status(400).json({ error: 'Vui lòng chọn file tài liệu.' });
+    return;
+  }
+
+  const title = typeof req.body?.title === 'string' ? req.body.title.trim() : undefined;
+  const documentService = new DocumentService(database);
+  const result = await documentService.processUpload({
+    originalname: file.originalname,
+    mimetype: file.mimetype,
+    size: file.size,
+    buffer: file.buffer
+  }, {
+    id: identity.id,
+    role: identity.role
+  }, title);
+
+  res.status(201).json({ success: true, document: result });
+}));
+
+app.get('/api/rag/documents', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const documentService = new DocumentService(database);
+  const documents = await documentService.listDocuments();
+  res.json(documents);
+}));
+
+app.delete('/api/rag/documents/:id', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const documentService = new DocumentService(database);
+  const result = await documentService.deleteDocument(req.params.id);
+  res.json(result);
+}));
+
+app.post('/api/rag/search', asyncRoute(async (req, res) => {
+  const identity = requireRole(req, res, 'student', 'manager', 'technician', 'admin');
+  if (!identity) return;
+
+  const query = typeof req.body?.query === 'string' ? req.body.query.trim() : '';
+  if (!query) {
+    res.status(400).json({ error: 'Vui lòng nhập câu hỏi tìm tài liệu.' });
+    return;
+  }
+
+  const topK = Number(req.body?.topK ?? 5);
+  const searchService = new VectorSearchService(database);
+  const matches = await searchService.search(query, Number.isFinite(topK) ? Math.max(1, Math.min(topK, 10)) : 5);
+  res.json({ matches });
+}));
+
+app.get('/api/ai/usage', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+
+  const logs = await collection<Document>('aiUsageLogs')
+    .find({}, { projection: { _id: 0 } })
+    .sort({ createdAt: -1 })
+    .limit(50)
+    .toArray();
+
+  res.json({ items: logs });
+}));
 
 app.get('/api/tariffs', asyncRoute(async (_req, res) => {
   if (!requireRole(_req, res, 'admin', 'manager')) return;
@@ -1650,7 +2207,17 @@ async function initializeDatabase(db: Db) {
     collection<Document>('studentProfiles').createIndex({ studentId: 1 }, { unique: true }),
     collection<RoomRecord>('rooms').createIndex({ id: 1 }, { unique: true }),
     collection<RoomRequest>('roomRequests').createIndex({ id: 1 }, { unique: true }),
-    collection<StudentTicket>('studentTickets').createIndex({ assignedTo: 1 })
+    collection<StudentTicket>('studentTickets').createIndex({ assignedTo: 1 }),
+    collection<ChatConversationRecord>('chatConversations').createIndex({ id: 1 }, { unique: true }),
+    collection<ChatConversationRecord>('chatConversations').createIndex({ userId: 1, updatedAt: -1 }),
+    collection<Document>('ragDocuments').createIndex({ id: 1 }, { unique: true }),
+    collection<Document>('ragDocuments').createIndex({ uploadedAt: -1 }),
+    collection<Document>('ragFiles').createIndex({ documentId: 1 }, { unique: true }),
+    collection<Document>('ragChunks').createIndex({ id: 1 }, { unique: true }),
+    collection<Document>('ragChunks').createIndex({ documentId: 1, chunkIndex: 1 }),
+    collection<Document>('ragChunks').createIndex({ title: 1, section: 1 }),
+    collection<Document>('aiUsageLogs').createIndex({ userId: 1, createdAt: -1 }),
+    collection<Document>('aiUsageLogs').createIndex({ createdAt: -1 })
   ]);
 
   await Promise.all([
@@ -1678,6 +2245,34 @@ async function initializeDatabase(db: Db) {
       { $set: { assignedTo: 'seed-technician' } }
     )
   ]);
+
+  const rooms = collection<RoomRecord>('rooms');
+  const canonicalRoom = await rooms.findOne(
+    { id: 'B1-402' },
+    { projection: { _id: 1 } }
+  );
+  if (!canonicalRoom) {
+    await rooms.updateOne(
+      { id: 'B2-402', building: 'B2', roomNumber: '402', capacity: 4, occupied: 4 },
+      { $set: { id: 'B1-402', building: 'B1' } }
+    );
+  }
+
+  await collection<Document>('studentProfiles').updateOne(
+    {
+      studentId: DEMO_STUDENT_ID,
+      fullName: 'Đặng Hoàng Nam',
+      building: 'B2',
+      roomNumber: '402',
+      room: 'P.402 - Nhà B2 (Khu B)'
+    },
+    {
+      $set: {
+        building: 'B1',
+        room: 'P.402 - Nhà B1 (Khu B)'
+      }
+    }
+  );
 }
 
 async function startServer() {

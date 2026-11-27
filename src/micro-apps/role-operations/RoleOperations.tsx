@@ -100,13 +100,23 @@ export const ManagerOperations: React.FC = () => {
   const managerName = useStore((state) => state.userName);
   const logout = useStore((state) => state.logout);
   const [assignments, setAssignments] = useState<Record<string, string>>({});
+  const [studentRoomAssignments, setStudentRoomAssignments] = useState<Record<string, string>>({});
   const [reviewNotes, setReviewNotes] = useState<Record<string, string>>({});
+  const [selectedRoomDetails, setSelectedRoomDetails] = useState<Awaited<ReturnType<typeof api.getManagerRoomDetails>> | null>(null);
+  const [loadingRoomDetails, setLoadingRoomDetails] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [activeSection, setActiveSection] = useState<'overview' | 'requests' | 'tickets' | 'rooms' | 'students'>('overview');
   const [search, setSearch] = useState('');
   const [refreshing, setRefreshing] = useState(false);
 
   const pendingRequests = roomRequests.filter((request) => request.status === 'pending');
+  const unassignedRegistrations = managedStudents.filter((student) =>
+    student.isNewRegistration === true &&
+    (!student.room || ['chưa được phân phòng', 'chưa phân phòng', '-'].includes(String(student.room).toLowerCase()))
+  );
+  const roomsWithVacancies = managedRooms.filter((room) =>
+    room.status !== 'maintenance' && room.occupied < room.capacity && room.gender !== 'unassigned'
+  );
   const openTickets = managedTickets.filter((ticket) => ticket.status !== 'completed');
   const occupiedSlots = managedRooms.reduce((total, room) => total + room.occupied, 0);
   const totalSlots = managedRooms.reduce((total, room) => total + room.capacity, 0);
@@ -118,10 +128,10 @@ export const ManagerOperations: React.FC = () => {
     `${ticket.title} ${ticket.id} ${ticket.studentId || ''} ${ticket.category}`.toLowerCase().includes(search.toLowerCase())
   );
   const filteredRooms = managedRooms.filter((room) =>
-    `${room.building}-${room.roomNumber} ${room.zone} ${room.status}`.toLowerCase().includes(search.toLowerCase())
+    `${room.building}-${room.roomNumber} ${room.zone} ${room.status} ${room.gender || 'unassigned'}`.toLowerCase().includes(search.toLowerCase())
   );
   const filteredStudents = managedStudents.filter((student) =>
-    `${student.studentId || ''} ${student.fullName || ''} ${student.faculty || ''} ${student.room || ''}`
+    `${student.studentId || ''} ${student.fullName || ''} ${student.faculty || ''} ${student.room || ''} ${student.dormArea || ''} ${student.roomType || ''}`
       .toLowerCase().includes(search.toLowerCase())
   );
   const sections = [
@@ -161,6 +171,37 @@ export const ManagerOperations: React.FC = () => {
       showToast(error instanceof Error ? error.message : 'Không thể phân công phiếu.');
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const assignStudentRoom = async (studentId: string) => {
+    const roomId = studentRoomAssignments[studentId];
+    if (!roomId) {
+      showToast('Vui lòng chọn phòng cho sinh viên.');
+      return;
+    }
+    setBusyId(studentId);
+    try {
+      await api.assignManagerStudentRoom(studentId, roomId);
+      await loadAllData();
+      setStudentRoomAssignments((current) => ({ ...current, [studentId]: '' }));
+      showToast('Đã phân phòng cho sinh viên mới đăng ký.');
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Không thể phân phòng cho sinh viên.');
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const openRoomDetails = async (roomId: string) => {
+    setSelectedRoomDetails(null);
+    setLoadingRoomDetails(true);
+    try {
+      setSelectedRoomDetails(await api.getManagerRoomDetails(roomId));
+    } catch (error) {
+      showToast(error instanceof Error ? error.message : 'Không thể tải chi tiết phòng.');
+    } finally {
+      setLoadingRoomDetails(false);
     }
   };
 
@@ -373,7 +414,7 @@ export const ManagerOperations: React.FC = () => {
                   <div className="mt-4 space-y-2">
                     <QuickAction icon="swap_horiz" label="Xét duyệt yêu cầu phòng" count={pendingRequests.length} onClick={() => setActiveSection('requests')} />
                     <QuickAction icon="handyman" label="Phân công sửa chữa" count={openTickets.length} onClick={() => setActiveSection('tickets')} />
-                    <QuickAction icon="groups" label="Tra cứu sinh viên" count={managedStudents.length} onClick={() => setActiveSection('students')} />
+                    <QuickAction icon="bed" label="Phân phòng sinh viên mới" count={unassignedRegistrations.length} onClick={() => setActiveSection('students')} />
                   </div>
                 </div>
               </section>
@@ -414,14 +455,27 @@ export const ManagerOperations: React.FC = () => {
           {activeSection === 'rooms' && (
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-5">
-                <div><h2 className="font-bold">Danh sách phòng</h2><p className="mt-1 text-sm text-slate-500">{filteredRooms.length} phòng phù hợp</p></div>
+                <div><h2 className="font-bold">Danh sách phòng</h2><p className="mt-1 text-sm text-slate-500">{filteredRooms.length} phòng phù hợp</p><p className="mt-1 text-xs text-amber-700">Quy tắc cố định: tòa có mã kết thúc bằng 1 dành cho nam, kết thúc bằng 2 dành cho nữ.</p></div>
                 <span className="rounded-lg bg-slate-100 px-3 py-2 text-sm font-semibold text-slate-600">{managedRooms.length} phòng</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[640px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Phòng</th><th className="px-5 py-3 font-semibold">Khu</th><th className="px-5 py-3 font-semibold">Loại phòng</th><th className="px-5 py-3 font-semibold">Sức chứa</th><th className="px-5 py-3 font-semibold">Trạng thái</th></tr></thead>
+                <table className="w-full min-w-[900px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Phòng</th><th className="px-5 py-3 font-semibold">Khu</th><th className="px-5 py-3 font-semibold">Loại phòng</th><th className="px-5 py-3 font-semibold">Sức chứa</th><th className="px-5 py-3 font-semibold">Giới tính</th><th className="px-5 py-3 font-semibold">Trạng thái</th><th className="px-5 py-3 font-semibold">Chi tiết</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredRooms.map((room) => <tr key={room.id} className="transition hover:bg-slate-50"><td className="px-5 py-4 font-bold">{room.building}-{room.roomNumber}</td><td className="px-5 py-4 text-slate-600">{room.zone}</td><td className="px-5 py-4 text-slate-600">{room.roomType}</td><td className="px-5 py-4"><span className="font-semibold">{room.occupied}</span><span className="text-slate-400"> / {room.capacity}</span><div className="mt-1 h-1.5 w-24 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-indigo-500" style={{ width: `${room.capacity ? Math.min(100, room.occupied / room.capacity * 100) : 0}%` }} /></div></td><td className="px-5 py-4"><StatusBadge status={room.status === 'available' ? 'Còn chỗ' : room.status === 'maintenance' ? 'Bảo trì' : 'Đang sử dụng'} /></td></tr>)}
+                    {filteredRooms.map((room) => {
+                      const gender = room.gender || 'unassigned';
+                      return (
+                        <tr key={room.id} className="transition hover:bg-slate-50">
+                          <td className="px-5 py-4 font-bold">{room.building}-{room.roomNumber}</td>
+                          <td className="px-5 py-4 text-slate-600">{room.zone}</td>
+                          <td className="px-5 py-4 text-slate-600">{room.roomType}</td>
+                          <td className="px-5 py-4"><span className="font-semibold">{room.occupied}</span><span className="text-slate-400"> / {room.capacity}</span><div className="mt-1 h-1.5 w-24 rounded-full bg-slate-100"><div className="h-1.5 rounded-full bg-indigo-500" style={{ width: `${room.capacity ? Math.min(100, room.occupied / room.capacity * 100) : 0}%` }} /></div></td>
+                          <td className="px-5 py-4 text-slate-600">{gender === 'male' ? 'Nam (tòa số 1)' : gender === 'female' ? 'Nữ (tòa số 2)' : 'Chưa xác định'}</td>
+                          <td className="px-5 py-4"><StatusBadge status={room.status === 'available' ? 'Còn chỗ' : room.status === 'maintenance' ? 'Bảo trì' : 'Đang sử dụng'} /></td>
+                          <td className="px-5 py-4"><button onClick={() => void openRoomDetails(room.id)} className="inline-flex items-center gap-1 rounded-lg border border-indigo-200 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"><span className="material-symbols-outlined text-base">visibility</span>Xem chi tiết</button></td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
                 {filteredRooms.length === 0 && <EmptyState icon="meeting_room" title="Không tìm thấy phòng" detail="Thử thay đổi từ khóa tìm kiếm." />}
@@ -432,22 +486,106 @@ export const ManagerOperations: React.FC = () => {
           {activeSection === 'students' && (
             <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-5">
-                <div><h2 className="font-bold">Danh sách sinh viên</h2><p className="mt-1 text-sm text-slate-500">{filteredStudents.length} hồ sơ phù hợp</p></div>
+                <div><h2 className="font-bold">Danh sách sinh viên</h2><p className="mt-1 text-sm text-slate-500">{filteredStudents.length} hồ sơ phù hợp · {unassignedRegistrations.length} sinh viên mới chờ phân phòng</p></div>
                 <span className="rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700">{managedStudents.length} sinh viên</span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[720px] text-left text-sm">
-                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Sinh viên</th><th className="px-5 py-3 font-semibold">Khoa / Trường</th><th className="px-5 py-3 font-semibold">Phòng</th><th className="px-5 py-3 font-semibold">Khu</th><th className="px-5 py-3 font-semibold">Liên hệ</th></tr></thead>
+                <table className="w-full min-w-[920px] text-left text-sm">
+                  <thead className="bg-slate-50 text-xs uppercase tracking-wide text-slate-500"><tr><th className="px-5 py-3 font-semibold">Sinh viên</th><th className="px-5 py-3 font-semibold">Khoa / Trường</th><th className="px-5 py-3 font-semibold">Phòng</th><th className="px-5 py-3 font-semibold">Khu</th><th className="px-5 py-3 font-semibold">Liên hệ</th><th className="px-5 py-3 font-semibold">Thao tác</th></tr></thead>
                   <tbody className="divide-y divide-slate-100">
-                    {filteredStudents.map((student, index) => <tr key={String(student.studentId || index)} className="transition hover:bg-slate-50"><td className="px-5 py-4"><p className="font-semibold">{String(student.fullName || 'Chưa có tên')}</p><p className="mt-0.5 font-mono text-xs text-slate-400">{String(student.studentId || '—')}</p></td><td className="px-5 py-4 text-slate-600">{String(student.faculty || '—')}</td><td className="px-5 py-4 text-slate-600">{String(student.room || 'Chưa phân phòng')}</td><td className="px-5 py-4 text-slate-600">{String(student.zone || '—')}</td><td className="px-5 py-4 text-slate-600">{String(student.phone || student.email || '—')}</td></tr>)}
+                    {filteredStudents.map((student, index) => {
+                      const studentId = String(student.studentId || '');
+                      const preferredZone = student.dormArea ? `Khu ${student.dormArea}` : '';
+                      const studentGender = student.gender === 'male' || student.gender === 'female' ? student.gender : null;
+                      const availableRooms = [...roomsWithVacancies].filter((room) => room.gender === studentGender).sort((a, b) =>
+                        Number(b.zone === preferredZone) - Number(a.zone === preferredZone)
+                      );
+                      const needsRoom = student.isNewRegistration === true &&
+                        (!student.room || ['chưa được phân phòng', 'chưa phân phòng', '-'].includes(String(student.room).toLowerCase()));
+                      return (
+                        <tr key={studentId || index} className="transition hover:bg-slate-50">
+                          <td className="px-5 py-4"><p className="font-semibold">{String(student.fullName || 'Chưa có tên')}</p><p className="mt-0.5 font-mono text-xs text-slate-400">{studentId || '—'}</p>{needsRoom && <span className="mt-1 inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-700">Mới đăng ký</span>}</td>
+                          <td className="px-5 py-4 text-slate-600">{String(student.faculty || '—')}</td>
+                          <td className="px-5 py-4 text-slate-600">{String(student.room || 'Chưa phân phòng')}</td>
+                          <td className="px-5 py-4 text-slate-600">{String(student.zone || '—')}</td>
+                          <td className="px-5 py-4 text-slate-600">{String(student.phone || student.email || '—')}</td>
+                          <td className="px-5 py-4">
+                            {needsRoom ? (
+                              <div className="flex min-w-64 items-center gap-2">
+                                <select
+                                  aria-label={`Chọn phòng cho ${String(student.fullName || studentId)}`}
+                                  value={studentRoomAssignments[studentId] || ''}
+                                  onChange={(event) => setStudentRoomAssignments((current) => ({ ...current, [studentId]: event.target.value }))}
+                                  className="min-w-0 flex-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs outline-none focus:border-indigo-400"
+                                >
+                                  <option value="">Chọn phòng {studentGender === 'male' ? 'nam' : studentGender === 'female' ? 'nữ' : 'đúng giới tính'}</option>
+                                  {availableRooms.map((room) => <option key={room.id} value={room.id}>{room.building}-{room.roomNumber} · {room.zone} · còn {room.capacity - room.occupied} chỗ</option>)}
+                                </select>
+                                <button
+                                  disabled={busyId === studentId || !studentRoomAssignments[studentId] || availableRooms.length === 0}
+                                  onClick={() => void assignStudentRoom(studentId)}
+                                  className="shrink-0 rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                  {busyId === studentId ? 'Đang lưu...' : 'Phân phòng'}
+                                </button>
+                              </div>
+                            ) : needsRoom && !studentGender
+                              ? <span className="text-xs text-rose-700">Thiếu giới tính trong hồ sơ đăng ký</span>
+                              : needsRoom
+                                ? <span className="text-xs text-amber-700">{availableRooms.length ? 'Chỉ hiển thị phòng cùng giới tính' : `Chưa có tòa ${studentGender === 'male' ? 'số 1' : 'số 2'} còn chỗ`}</span>
+                                : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
                 {filteredStudents.length === 0 && <EmptyState icon="person_search" title="Không tìm thấy sinh viên" detail="Thử tìm theo MSSV, họ tên hoặc phòng." />}
+                {filteredStudents.length > 0 && unassignedRegistrations.length > 0 && roomsWithVacancies.length === 0 && <p className="border-t border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-800">Hiện không còn phòng có chỗ trống để phân.</p>}
               </div>
             </section>
           )}
         </main>
       </div>
+      {(loadingRoomDetails || selectedRoomDetails) && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4 backdrop-blur-sm" onMouseDown={(event) => {
+          if (event.target === event.currentTarget && !loadingRoomDetails) setSelectedRoomDetails(null);
+        }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="room-details-title" className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+            {loadingRoomDetails ? (
+              <div className="flex items-center justify-center gap-3 p-12 text-sm font-medium text-slate-600"><span className="material-symbols-outlined animate-spin">progress_activity</span>Đang tải chi tiết phòng...</div>
+            ) : selectedRoomDetails && (
+              <>
+                <div className="flex items-start justify-between border-b border-slate-100 p-6">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Thông tin phòng</p>
+                    <h2 id="room-details-title" className="mt-1 text-2xl font-extrabold text-slate-900">{selectedRoomDetails.room.building}-{selectedRoomDetails.room.roomNumber}</h2>
+                    <p className="mt-1 text-sm text-slate-500">{selectedRoomDetails.room.zone} · {selectedRoomDetails.room.roomType}</p>
+                  </div>
+                  <button aria-label="Đóng chi tiết phòng" onClick={() => setSelectedRoomDetails(null)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-slate-700"><span className="material-symbols-outlined">close</span></button>
+                </div>
+                <div className="grid gap-3 p-6 sm:grid-cols-2">
+                  <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-medium text-slate-500">Sức chứa</p><p className="mt-1 text-lg font-bold text-slate-900">{selectedRoomDetails.room.occupied} / {selectedRoomDetails.room.capacity} chỗ</p><p className="mt-1 text-xs text-slate-500">Còn {Math.max(0, selectedRoomDetails.room.capacity - selectedRoomDetails.room.occupied)} chỗ trống</p></div>
+                  <div className="rounded-xl bg-slate-50 p-4"><p className="text-xs font-medium text-slate-500">Đối tượng / trạng thái</p><p className="mt-1 font-bold text-slate-900">{selectedRoomDetails.room.gender === 'male' ? 'Nam' : selectedRoomDetails.room.gender === 'female' ? 'Nữ' : 'Chưa xác định'}</p><div className="mt-2"><StatusBadge status={selectedRoomDetails.room.status === 'available' ? 'Còn chỗ' : selectedRoomDetails.room.status === 'maintenance' ? 'Bảo trì' : 'Đang sử dụng'} /></div></div>
+                </div>
+                <div className="px-6 pb-6">
+                  <div className="flex items-center justify-between"><h3 className="font-bold text-slate-900">Sinh viên đang ở</h3><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-xs font-bold text-indigo-700">{selectedRoomDetails.occupants.length} người</span></div>
+                  {selectedRoomDetails.occupants.length ? (
+                    <ul className="mt-3 divide-y divide-slate-100 rounded-xl border border-slate-100">
+                      {selectedRoomDetails.occupants.map((occupant) => (
+                        <li key={occupant.studentId} className="flex flex-wrap items-center justify-between gap-2 p-4">
+                          <div><p className="font-semibold text-slate-800">{occupant.fullName}</p><p className="mt-0.5 text-xs text-slate-500">MSSV {occupant.studentId || '—'}{occupant.faculty ? ` · ${occupant.faculty}` : ''}</p></div>
+                          <div className="text-right text-xs text-slate-500"><p>{occupant.gender === 'male' ? 'Nam' : occupant.gender === 'female' ? 'Nữ' : 'Chưa rõ giới tính'}</p><p className="mt-1">{occupant.phone || occupant.email || 'Chưa có liên hệ'}</p></div>
+                        </li>
+                      ))}
+                    </ul>
+                  ) : <EmptyState icon="person_off" title="Chưa có hồ sơ người ở" detail="Số chỗ đang sử dụng lấy từ dữ liệu sức chứa của phòng." />}
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
     </div>
   );
 };

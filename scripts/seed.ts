@@ -236,6 +236,7 @@ const studentRoster = Array.from({ length: 100 }, (_, index) => {
       ? 'nam.dh@student.vnu.edu.vn'
       : `sv${studentId}@student.vnu.edu.vn`,
     phone: index === 0 ? '0912 345 678' : `09${String(10000000 + index * 7919).slice(-8)}`,
+    gender: room.building.endsWith('1') ? 'male' : 'female',
     faculty: faculties[index % faculties.length],
     cohort: `K${22 + (index % 4)}`,
     className: `CNTT-K${22 + (index % 4)}${String.fromCharCode(65 + (index % 3))}`,
@@ -265,6 +266,7 @@ const studentProfiles: Document[] = studentRoster.map((student) => {
     studentId: student.studentId,
     fullName: student.fullName,
     email: student.email,
+    gender: student.gender,
     faculty: student.faculty,
     className: student.className,
     cohort: student.cohort,
@@ -421,6 +423,7 @@ const seededAccounts = [
     studentId: student.studentId,
     fullName: student.fullName,
     email: student.email,
+    gender: student.gender,
     role: 'student',
     status: 'active',
     room: `P.${student.room.roomNumber} - Nhà ${student.room.building}`,
@@ -523,6 +526,17 @@ const seedCollections: Array<{ name: string; records: Document[] }> = [
   { name: 'roomRequests', records: roomRequests }
 ];
 
+const getSeedUpdate = <T extends Document>(record: T) => {
+  if ('gender' in record && typeof record.gender === 'string') {
+    const { gender, ...insertFields } = record;
+    return {
+      $setOnInsert: insertFields,
+      $set: { gender }
+    };
+  }
+  return { $setOnInsert: record };
+};
+
 async function seed() {
   const client = new MongoClient(mongoUri);
   try {
@@ -541,7 +555,7 @@ async function seed() {
         const results = await target.bulkWrite(records.map((record) => ({
           updateOne: {
             filter: { id: record.id },
-            update: { $setOnInsert: record },
+            update: getSeedUpdate(record),
             upsert: true
           }
         })));
@@ -556,7 +570,7 @@ async function seed() {
         filter: 'studentId' in account && typeof account.studentId === 'string'
           ? { studentId: account.studentId }
           : { id: account.id },
-        update: { $setOnInsert: account },
+        update: getSeedUpdate(account),
         upsert: true
       }
     })));

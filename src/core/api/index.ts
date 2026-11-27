@@ -107,8 +107,44 @@ export const api = {
     occupied: number;
     roomType: string;
     status: 'available' | 'occupied' | 'maintenance';
+    gender: 'male' | 'female' | 'unassigned';
   }>> {
-    return requestJson('/api/manager/rooms');
+    const rooms = await requestJson<Array<{
+      id: string;
+      roomNumber: string;
+      building: string;
+      zone: string;
+      capacity: number;
+      occupied: number;
+      roomType: string;
+      status: 'available' | 'occupied' | 'maintenance';
+      gender: 'male' | 'female' | 'unassigned';
+    }>>('/api/manager/rooms');
+    return rooms;
+  },
+
+  async getManagerRoomDetails(id: string): Promise<{
+    room: {
+      id: string;
+      roomNumber: string;
+      building: string;
+      zone: string;
+      capacity: number;
+      occupied: number;
+      roomType: string;
+      status: 'available' | 'occupied' | 'maintenance';
+      gender: 'male' | 'female' | 'unassigned';
+    };
+    occupants: Array<{
+      studentId: string;
+      fullName: string;
+      email: string;
+      phone: string;
+      faculty: string;
+      gender: 'male' | 'female' | 'unknown';
+    }>;
+  }> {
+    return requestJson(`/api/manager/rooms/${encodeURIComponent(id)}`);
   },
 
   async getManagerTechnicians(): Promise<Array<{ id: string; fullName: string; email: string }>> {
@@ -117,6 +153,14 @@ export const api = {
 
   async getManagerStudents(): Promise<{ items: Array<Record<string, unknown>> }> {
     return requestJson('/api/manager/students');
+  },
+
+  async assignManagerStudentRoom(studentId: string, roomId: string): Promise<{ success: boolean; room: string }> {
+    return requestJson(`/api/manager/students/${encodeURIComponent(studentId)}/room`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ roomId })
+    });
   },
 
   async getManagerRoomRequests(): Promise<Array<{
@@ -186,6 +230,10 @@ export const api = {
 
   async getSecurityAlerts(): Promise<SecurityAlert[]> {
     return requestJson('/api/security-alerts');
+  },
+
+  async getAiUsageLogs(): Promise<{ items: Array<Record<string, unknown>> }> {
+    return requestJson('/api/ai/usage');
   },
 
   async blockIp(alertId: string, ip: string): Promise<{ success: boolean; message: string }> {
@@ -276,11 +324,83 @@ export const api = {
     });
   },
 
+  async getChatConversations(): Promise<Array<{
+    id: string;
+    userId: string;
+    role: string;
+    title: string;
+    updatedAt: string;
+    messages: Array<Record<string, unknown>>;
+  }>> {
+    return requestJson('/api/chat/conversations');
+  },
+
+  async createChatConversation(title?: string): Promise<Record<string, unknown>> {
+    return requestJson('/api/chat/conversations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
+    });
+  },
+
+  async deleteChatConversation(id: string): Promise<{ deleted: boolean }> {
+    return requestJson(`/api/chat/conversations/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  },
+
+  async getRagDocuments(): Promise<Array<{
+    id: string;
+    title: string;
+    fileName: string;
+    mimeType: string;
+    fileType: string;
+    size: number;
+    uploadedBy: string;
+    uploadedAt: string;
+    updatedAt: string;
+    status: 'ready' | 'failed';
+    accessRoles: string[];
+  }>> {
+    return requestJson('/api/rag/documents');
+  },
+
+  async uploadRagDocument(file: File, title?: string): Promise<{ success: boolean; document: Record<string, unknown> }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    if (title) formData.append('title', title);
+
+    return requestJson('/api/rag/documents/upload', {
+      method: 'POST',
+      body: formData
+    });
+  },
+
+  async deleteRagDocument(id: string): Promise<{ deleted: boolean }> {
+    return requestJson(`/api/rag/documents/${encodeURIComponent(id)}`, {
+      method: 'DELETE'
+    });
+  },
+
   async sendStudentAiChat(message: string): Promise<{ reply: string; time: string }> {
     return requestJson('/api/student/ai-chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ message })
+    });
+  },
+
+  async sendChatQuery(message: string, conversationId?: string): Promise<{
+    answer: string;
+    sources: Array<Record<string, unknown>>;
+    dataSource: 'rag' | 'mongodb' | 'hybrid';
+    confidence: number;
+    conversationId?: string;
+  }> {
+    return requestJson('/api/chat/query', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message, conversationId })
     });
   }
 };

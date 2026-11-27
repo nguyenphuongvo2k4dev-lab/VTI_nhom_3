@@ -52,6 +52,7 @@ export const AdminLayout: React.FC = () => {
     if (path.includes('/audit')) return 'audit-logs';
     if (path.includes('/reports')) return 'system-reports';
     if (path.includes('/config')) return 'system-configuration';
+    if (path.includes('/rag-documents')) return 'rag-documents';
     if (path.includes('/security')) return 'security-alerts';
     return 'overview';
   };
@@ -65,6 +66,7 @@ export const AdminLayout: React.FC = () => {
       case 'audit-logs': return '/admin/audit';
       case 'system-reports': return '/admin/reports';
       case 'system-configuration': return '/admin/config';
+      case 'rag-documents': return '/admin/rag-documents';
       case 'security-alerts': return '/admin/security';
       default: return '/admin/overview';
     }

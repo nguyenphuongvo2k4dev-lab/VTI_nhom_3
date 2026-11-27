@@ -36,6 +36,7 @@ import { TariffsApp } from './micro-apps/tariffs/TariffsApp';
 import { AuditApp } from './micro-apps/audit/AuditApp';
 import { ReportsApp } from './micro-apps/reports/ReportsApp';
 import { ConfigApp } from './micro-apps/config/ConfigApp';
+import { RagDocumentsApp } from './micro-apps/rag-documents/RagDocumentsApp';
 import { SecurityApp } from './micro-apps/security/SecurityApp';
 import { ManagerOperations, TechnicianOperations } from './micro-apps/role-operations/RoleOperations';
 
@@ -224,6 +225,7 @@ export default function App() {
           />
           <Route path="reports" element={<ReportsApp />} />
           <Route path="config" element={<ConfigApp />} />
+          <Route path="rag-documents" element={<RagDocumentsApp />} />
           <Route
             path="security"
             element={<SecurityApp alerts={securityAlerts} onBlockIp={blockIp} />}

@@ -18,6 +18,7 @@ const NAV_ITEMS: Array<{ id: MicroAppId; label: string; icon: string; badge?: nu
   { id: 'audit-logs', label: 'Nhật ký hoạt động', icon: 'receipt_long' },
   { id: 'system-reports', label: 'Báo cáo tổng hợp', icon: 'analytics' },
   { id: 'system-configuration', label: 'Cấu hình hệ thống', icon: 'tune' },
+  { id: 'rag-documents', label: 'Tài liệu AI RAG', icon: 'library_books' },
   { id: 'security-alerts', label: 'Cảnh báo bảo mật', icon: 'shield', badge: 4 }
 ];
 

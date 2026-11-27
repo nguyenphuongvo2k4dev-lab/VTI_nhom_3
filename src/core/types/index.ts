@@ -77,11 +77,23 @@ export interface StudentTicket {
   rating?: number;
 }
 
+export interface ChatSource {
+  title?: string;
+  section?: string;
+  source?: string;
+  score?: number;
+  type?: 'rag' | 'mongodb';
+  href?: string;
+  linkLabel?: string;
+}
+
 export interface ChatMessage {
   id: string;
   sender: 'bot' | 'user';
   text: string;
   time: string;
+  dataSource?: 'rag' | 'mongodb' | 'hybrid';
+  sources?: ChatSource[];
   details?: {
     code?: string;
     wish?: string;
@@ -99,7 +111,8 @@ export type MicroAppId =
   | 'audit-logs'
   | 'system-reports'
   | 'system-configuration'
-  | 'security-alerts';
+  | 'security-alerts'
+  | 'rag-documents';
 
 export interface AuditLog {
   id: string;
