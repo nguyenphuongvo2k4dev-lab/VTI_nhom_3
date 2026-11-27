@@ -147,9 +147,11 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
     setConversations((prev) => [newConversation, ...prev]);
     setActiveConversationId(newConversation.id);
     setInputText('');
+    setShowHistory(false);
   };
 
   const handleDeleteConversation = (id: string) => {
+    setShowHistory(false);
     setConversations((prev) => {
       const remaining = prev.filter((conversation) => conversation.id !== id);
       if (remaining.length === 0) {
@@ -167,6 +169,7 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
   const handleSend = async (textToSend?: string) => {
     const text = textToSend || inputText;
     if (!text.trim()) return;
+    const conversationId = activeConversationId;
 
     const userMsg: ChatMessage = {
       id: `msg-${Date.now()}`,
@@ -181,7 +184,7 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
       updatedAt: new Date().toISOString(),
       messages: [...(activeConversation?.messages ?? []), userMsg]
     };
-    setConversations((prev) => prev.map((conversation) => conversation.id === activeConversationId ? nextConversation : conversation));
+    setConversations((prev) => prev.map((conversation) => conversation.id === conversationId ? nextConversation : conversation));
     if (!textToSend) setInputText('');
     setIsTyping(true);
 
@@ -204,7 +207,7 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
           type: source?.type === 'mongodb' || source?.type === 'rag' ? source.type : undefined
         })) : []
       };
-      setConversations((prev) => prev.map((conversation) => conversation.id === activeConversationId
+      setConversations((prev) => prev.map((conversation) => conversation.id === conversationId
         ? {
             ...conversation,
             title: conversation.messages.length > 0 ? conversation.title : (text.slice(0, 32) || 'Câu hỏi mới'),
@@ -215,7 +218,7 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
     } catch (error) {
       setIsTyping(false);
       console.error('Error sending AI query', error);
-      setConversations((prev) => prev.map((conversation) => conversation.id === activeConversationId
+      setConversations((prev) => prev.map((conversation) => conversation.id === conversationId
         ? {
             ...conversation,
             updatedAt: new Date().toISOString(),
@@ -314,7 +317,10 @@ export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
                     >
                       <button
                         type="button"
-                        onClick={() => setActiveConversationId(conversation.id)}
+                        onClick={() => {
+                          setActiveConversationId(conversation.id);
+                          setShowHistory(false);
+                        }}
                         className="w-full text-left"
                       >
                         <div className="text-[11px] font-semibold text-on-surface line-clamp-2">{conversation.title || 'Cuộc trò chuyện'}</div>

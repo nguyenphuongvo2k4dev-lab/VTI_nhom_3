@@ -31,8 +31,12 @@ const cosineSimilarity = (a: number[], b: number[]): number => {
 export class VectorSearchService {
   constructor(
     private readonly db: Db,
-    private readonly embeddingService: EmbeddingService = new EmbeddingService()
-  ) {}
+    embeddingService?: EmbeddingService
+  ) {
+    this.embeddingService = embeddingService ?? new EmbeddingService(db);
+  }
+
+  private readonly embeddingService: EmbeddingService;
 
   async search(query: string, topK: number = 5): Promise<RagChunkMatch[]> {
     const activeDocuments = await this.db.collection('ragDocuments')

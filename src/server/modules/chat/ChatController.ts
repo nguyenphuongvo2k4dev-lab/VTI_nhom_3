@@ -3,6 +3,7 @@ import { ChatService } from './ChatService';
 import { IntentRouterService } from './IntentRouterService';
 import { RagService } from './RagService';
 import { MongoBusinessService } from './MongoBusinessService';
+import { ChatGenerationService } from './ChatGenerationService';
 
 export class ChatController {
   constructor(private readonly chatService: ChatService) {}
@@ -44,7 +45,8 @@ export const createChatController = (db: any) => {
     new ChatService(
       new IntentRouterService(),
       new RagService(db),
-      new MongoBusinessService(db)
+      new MongoBusinessService(db),
+      new ChatGenerationService(db)
     )
   );
 

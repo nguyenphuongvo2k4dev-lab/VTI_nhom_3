@@ -30,6 +30,23 @@ export class IntentRouterService {
   route(message: string): IntendedQuery {
     const normalized = normalizeText(message);
 
+    const asksRoomAvailability = (
+      normalized.includes('phong') && (
+        normalized.includes('phong trong') ||
+        normalized.includes('phong con trong') ||
+        normalized.includes('con phong') ||
+        normalized.includes('con bao nhieu phong') ||
+        normalized.includes('con may phong') ||
+        normalized.includes('bao nhieu phong con') ||
+        normalized.includes('phong con cho')
+      )
+    ) || normalized.includes('cho trong') ||
+      normalized.includes('con bao nhieu cho') ||
+      normalized.includes('con may cho');
+    if (asksRoomAvailability) {
+      return { source: 'mongodb', intent: 'room_availability', confidence: 1 };
+    }
+
     const ragHits = ragKeywords.filter((keyword) => normalized.includes(keyword)).length;
     const mongoHits = mongoKeywords.filter((keyword) => normalized.includes(keyword)).length;
 

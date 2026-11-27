@@ -1,6 +1,7 @@
 import { MongoBusinessService } from './MongoBusinessService';
 import { RagService } from './RagService';
 import { IntentRouterService } from './IntentRouterService';
+import { ChatGenerationService } from './ChatGenerationService';
 
 export interface ChatAnswer {
   answer: string;
@@ -13,7 +14,8 @@ export class ChatService {
   constructor(
     private readonly intentRouter: IntentRouterService,
     private readonly ragService: RagService,
-    private readonly businessService: MongoBusinessService
+    private readonly businessService: MongoBusinessService,
+    private readonly generationService: ChatGenerationService
   ) {}
 
   async ask(user: { id: string; role: 'student' | 'manager' | 'technician' | 'admin' }, question: string): Promise<ChatAnswer> {
@@ -29,11 +31,41 @@ export class ChatService {
       };
     }
 
+    if (routed.intent === 'room_availability') {
+      const availability = await this.businessService.getRoomAvailability();
+      const answer = availability.totalRooms === 0
+        ? 'Hiện chưa có dữ liệu phòng để tra cứu. Vui lòng liên hệ Ban quản lý ký túc xá.'
+        : `Theo dữ liệu KTX hiện tại, còn ${availability.availableRooms} phòng có chỗ trống, tương đương ${availability.availableBeds} chỗ ở còn trống. Số liệu được tra cứu trực tiếp từ hệ thống phòng.`;
+      return {
+        answer,
+        sources: [{
+          type: 'mongodb',
+          scope: 'room_availability',
+          data: availability
+        }],
+        dataSource: 'mongodb',
+        confidence: routed.confidence
+      };
+    }
+
     if (routed.source === 'rag' || routed.source === 'hybrid' || routed.source === 'unsupported') {
       const ragDocs = await this.ragService.retrieveRelevantChunks(baseQuestion);
 
       if (routed.source === 'rag' || routed.source === 'unsupported') {
-        const answer = this.buildRagAnswer(baseQuestion, ragDocs);
+        const answer = ragDocs.length > 0
+          ? await this.generateWithFallback(
+            {
+              question: baseQuestion,
+              documents: ragDocs.map((doc) => ({
+                title: doc.title,
+                section: doc.section,
+                source: doc.source,
+                content: doc.content
+              }))
+            },
+            this.buildRagAnswer(baseQuestion, ragDocs)
+          )
+          : this.buildRagAnswer(baseQuestion, ragDocs);
         return {
           answer,
           sources: ragDocs.map((doc) => ({
@@ -48,7 +80,21 @@ export class ChatService {
       }
 
       const businessContext = await this.businessService.getContextForQuestion(user, baseQuestion);
-      const answer = this.buildHybridAnswer(baseQuestion, ragDocs, businessContext);
+      const answer = ragDocs.length > 0
+        ? await this.generateWithFallback(
+          {
+            question: baseQuestion,
+            documents: ragDocs.map((doc) => ({
+              title: doc.title,
+              section: doc.section,
+              source: doc.source,
+              content: doc.content
+            })),
+            businessData: this.getBusinessDataForGeneration(user.role, businessContext)
+          },
+          this.buildHybridAnswer(baseQuestion, ragDocs, businessContext)
+        )
+        : this.buildHybridAnswer(baseQuestion, ragDocs, businessContext);
       return {
         answer,
         sources: [
@@ -99,6 +145,72 @@ export class ChatService {
     }
 
     return {};
+  }
+
+  private async generateWithFallback(
+    context: Parameters<ChatGenerationService['generateAnswer']>[0],
+    fallbackAnswer: string
+  ): Promise<string> {
+    try {
+      const answer = await this.generationService.generateAnswer(context);
+      if (answer) return answer;
+      return `Chưa cấu hình API key hợp lệ cho nhà cung cấp LLM đang chọn, đây là câu trả lời dự phòng dựa trên dữ liệu truy xuất. ${fallbackAnswer}`;
+    } catch (error) {
+      console.warn('Chat answer generation failed; using the deterministic fallback answer:', error);
+      return `Nhà cung cấp LLM hiện chưa khả dụng, đây là câu trả lời dự phòng dựa trên dữ liệu truy xuất. ${fallbackAnswer}`;
+    }
+  }
+
+  private getBusinessDataForGeneration(
+    role: 'student' | 'manager' | 'technician' | 'admin',
+    context: Record<string, unknown>
+  ): Record<string, unknown> {
+    if (role === 'student') {
+      const profile = context.profile as Record<string, unknown> | null;
+      const bill = context.latestBill as Record<string, unknown> | null;
+      const request = context.latestRequest as Record<string, unknown> | null;
+      return {
+        profile: profile ? {
+          roomNumber: profile.roomNumber,
+          building: profile.building
+        } : null,
+        latestBill: bill ? {
+          month: bill.month,
+          amount: bill.amount,
+          dueDate: bill.dueDate,
+          statusText: bill.statusText
+        } : null,
+        latestRequest: request ? {
+          type: request.type,
+          status: request.status,
+          createdAt: request.createdAt
+        } : null
+      };
+    }
+
+    const summary = context.roleSummary as Record<string, unknown> | undefined;
+    if (!summary) return {};
+
+    if (role === 'manager') {
+      return {
+        pendingRequests: summary.pendingRequests,
+        roomCount: summary.roomCount,
+        activeTickets: summary.activeTickets
+      };
+    }
+
+    if (role === 'technician') {
+      return {
+        assignedCount: summary.assignedCount,
+        openCount: summary.openCount
+      };
+    }
+
+    return {
+      studentCount: summary.studentCount,
+      pendingRequests: summary.pendingRequests,
+      activeTickets: summary.activeTickets
+    };
   }
 
   private buildRagAnswer(question: string, docs: Array<{ title: string; content: string; section?: string }>): string {

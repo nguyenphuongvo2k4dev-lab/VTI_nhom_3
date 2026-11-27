@@ -4,9 +4,12 @@
 - [ ] Configure `MONGODB_URI` for production database
 - [ ] Configure `SESSION_SECRET` with a secure random value
 - [ ] Configure `NODE_ENV=production`
-- [ ] Configure AI provider credentials (`GOOGLE_API_KEY` or `OPENAI_API_KEY`)
-- [ ] Configure `EMBEDDING_MODEL` for Vietnamese-capable embeddings
-- [ ] Configure `CHAT_MODEL` for answer generation
+- [ ] Configure the selected chat provider key (Gemini, OpenAI, or Anthropic) in the admin system configuration
+- [ ] Configure a Gemini key for semantic document/query embeddings; this remains separate from the selected chat provider
+- [ ] Configure a stable `AI_CONFIG_ENCRYPTION_KEY` of at least 32 characters to encrypt provider keys saved in admin settings
+- [ ] Configure `EMBEDDING_MODEL` to an available Gemini embedding model (defaults to `gemini-embedding-001`)
+- [ ] Configure `CHAT_MODEL` as the default Gemini model when no model is saved in admin settings
+- [ ] Confirm the privacy policy permits sending retrieved document excerpts and minimal role-scoped business data to Google Gemini
 - [ ] Configure `PORT` for the service
 - [ ] Restrict CORS to trusted frontend domains only
 - [ ] Set up production logging service and log retention policy
@@ -37,6 +40,7 @@
 - [ ] Block prompt injection patterns in user queries and uploaded documents
 - [ ] Set provider timeout and retry policy
 - [ ] Add fallback answer when AI fails
+- [ ] Verify missing Gemini credentials use the deterministic RAG answer fallback
 - [ ] Do not expose raw system prompts to frontend
 - [ ] Log only minimal necessary metadata, not raw sensitive content
 

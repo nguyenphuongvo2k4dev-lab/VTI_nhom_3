@@ -8,6 +8,57 @@ export interface SessionIdentity {
 export class MongoBusinessService {
   constructor(private readonly db: Db) {}
 
+  async getRoomAvailability() {
+    const [rooms, occupancy] = await Promise.all([
+      this.db.collection('rooms')
+        .find({}, { projection: { _id: 0, building: 1, roomNumber: 1, capacity: 1, status: 1 } })
+        .toArray(),
+      this.db.collection('studentProfiles')
+        .aggregate<{
+          _id: { building: string; roomNumber: string };
+          count: number;
+        }>([
+          {
+            $match: {
+              building: { $type: 'string', $ne: '' },
+              roomNumber: { $type: 'string', $ne: '' }
+            }
+          },
+          {
+            $group: {
+              _id: { building: '$building', roomNumber: '$roomNumber' },
+              count: { $sum: 1 }
+            }
+          }
+        ])
+        .toArray()
+    ]);
+
+    const occupiedByRoom = new Map(
+      occupancy.map(({ _id, count }) => [
+        JSON.stringify([_id.building, _id.roomNumber]),
+        count
+      ])
+    );
+    const availableRooms = rooms.reduce((count, room) => {
+      if (room.status === 'maintenance') return count;
+      const occupied = occupiedByRoom.get(JSON.stringify([room.building, room.roomNumber])) ?? 0;
+      return count + (occupied < Number(room.capacity || 0) ? 1 : 0);
+    }, 0);
+    const availableBeds = rooms.reduce((count, room) => {
+      if (room.status === 'maintenance') return count;
+      const occupied = occupiedByRoom.get(JSON.stringify([room.building, room.roomNumber])) ?? 0;
+      return count + Math.max(0, Number(room.capacity || 0) - occupied);
+    }, 0);
+
+    return {
+      totalRooms: rooms.length,
+      availableRooms,
+      availableBeds,
+      updatedAt: new Date().toISOString()
+    };
+  }
+
   async getStudentProfile(user: SessionIdentity) {
     if (user.role !== 'student') return null;
     const profiles = this.db.collection('studentProfiles');

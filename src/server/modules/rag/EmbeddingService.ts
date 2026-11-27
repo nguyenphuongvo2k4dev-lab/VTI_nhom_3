@@ -1,4 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
+import type { Db } from 'mongodb';
+import { AiProviderSettingsService } from '../ai/AiProviderSettingsService';
+import { getGoogleAiApiKey } from '../ai/GoogleAiConfig';
 
 const normalizeText = (value: string): string =>
   value
@@ -9,16 +12,26 @@ const normalizeText = (value: string): string =>
     .trim();
 
 export class EmbeddingService {
-  private readonly model = process.env.EMBEDDING_MODEL || 'text-embedding-004';
-  private readonly apiKey = process.env.GOOGLE_API_KEY;
+  private readonly model = process.env.EMBEDDING_MODEL === 'text-embedding-004'
+    ? 'gemini-embedding-001'
+    : process.env.EMBEDDING_MODEL || 'gemini-embedding-001';
+  private readonly settingsService?: AiProviderSettingsService;
+
+  constructor(db?: Db) {
+    if (db) this.settingsService = new AiProviderSettingsService(db);
+  }
 
   async createEmbedding(text: string, taskType: 'RETRIEVAL_DOCUMENT' | 'RETRIEVAL_QUERY' = 'RETRIEVAL_DOCUMENT'): Promise<number[]> {
     const normalizedText = normalizeText(text || '');
     if (!normalizedText) return new Array(384).fill(0);
 
-    if (this.apiKey) {
+    const apiKey = this.settingsService
+      ? await this.settingsService.getProviderApiKey('gemini')
+      : getGoogleAiApiKey();
+
+    if (apiKey) {
       try {
-        const ai = new GoogleGenAI({ apiKey: this.apiKey });
+        const ai = new GoogleGenAI({ apiKey });
         const response = await (ai as any).models.embedContent({
           model: this.model,
           contents: normalizedText,
@@ -33,7 +46,8 @@ export class EmbeddingService {
           return values.map((value: unknown) => Number(value));
         }
       } catch (error) {
-        console.warn('Google embedding failed, using fallback vector:', error);
+        const detail = error instanceof Error ? error.message : String(error);
+        throw new Error(`Google embedding failed for model "${this.model}": ${detail}`, { cause: error });
       }
     }
 

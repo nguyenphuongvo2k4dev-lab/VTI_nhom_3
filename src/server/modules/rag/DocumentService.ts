@@ -72,8 +72,12 @@ const splitIntoChunks = (text: string, maxLength = 800, overlap = 120): string[]
 export class DocumentService {
   constructor(
     private readonly db: Db,
-    private readonly embeddingService: EmbeddingService = new EmbeddingService()
-  ) {}
+    embeddingService?: EmbeddingService
+  ) {
+    this.embeddingService = embeddingService ?? new EmbeddingService(db);
+  }
+
+  private readonly embeddingService: EmbeddingService;
 
   async listDocuments() {
     return this.db.collection('ragDocuments').find({}, { projection: { _id: 0 } }).sort({ updatedAt: -1 }).toArray();

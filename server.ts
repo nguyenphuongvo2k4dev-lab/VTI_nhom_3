@@ -13,6 +13,10 @@ import {
 } from 'mongodb';
 import 'dotenv/config';
 import { createChatController } from './src/server/modules/chat/ChatController';
+import {
+  AiProviderSettingsService,
+  AiProviderSettingsValidationError
+} from './src/server/modules/ai/AiProviderSettingsService';
 import { DocumentService } from './src/server/modules/rag/DocumentService';
 import { VectorSearchService } from './src/server/modules/rag/VectorSearchService';
 
@@ -1908,6 +1912,33 @@ app.put('/api/system-config', asyncRoute(async (req, res) => {
     { upsert: true }
   );
   res.json({ success: true, config });
+}));
+
+app.get('/api/ai/provider-settings', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const settings = await new AiProviderSettingsService(database).getPublicSettings();
+  res.json(settings);
+}));
+
+app.put('/api/ai/provider-settings', asyncRoute(async (req, res) => {
+  if (!requireRole(req, res, 'admin')) return;
+  const settingsService = new AiProviderSettingsService(database);
+
+  try {
+    await settingsService.updateSettings({
+      provider: req.body?.provider,
+      model: req.body?.model,
+      apiKey: req.body?.apiKey,
+      clearApiKey: req.body?.clearApiKey
+    });
+  } catch (error) {
+    if (!(error instanceof AiProviderSettingsValidationError)) throw error;
+    const message = error instanceof Error ? error.message : 'Không thể cập nhật cấu hình AI.';
+    res.status(400).json({ error: message });
+    return;
+  }
+
+  res.json({ success: true, settings: await settingsService.getPublicSettings() });
 }));
 
 app.get('/api/roles', asyncRoute(async (req, res) => {

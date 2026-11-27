@@ -8,6 +8,16 @@ import {
   TariffItem
 } from '../types';
 
+export type AiProvider = 'gemini' | 'openai' | 'anthropic';
+
+export interface AiProviderSettings {
+  provider: AiProvider;
+  model: string;
+  models: Partial<Record<AiProvider, string>>;
+  configuredProviders: Record<AiProvider, boolean>;
+  encryptionConfigured: boolean;
+}
+
 export async function parseJsonResponse<T>(response: Response): Promise<T> {
   const body = await response.text();
   if (!body.trim()) {
@@ -253,6 +263,23 @@ export const api = {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(config)
+    });
+  },
+
+  async getAiProviderSettings(): Promise<AiProviderSettings> {
+    return requestJson('/api/ai/provider-settings');
+  },
+
+  async updateAiProviderSettings(settings: {
+    provider: AiProvider;
+    model: string;
+    apiKey?: string;
+    clearApiKey?: boolean;
+  }): Promise<{ success: boolean; settings: AiProviderSettings }> {
+    return requestJson('/api/ai/provider-settings', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(settings)
     });
   },
 
