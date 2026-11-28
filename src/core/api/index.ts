@@ -316,76 +316,8 @@ export const api = {
     });
   },
 
-<<<<<<< HEAD
   async getStudentInfo(): Promise<StudentInfo> {
     return requestJson('/api/student/info');
-=======
-  async registerUser(userData: {
-    fullName: string;
-    studentId: string;
-    email: string;
-    phone: string;
-    university?: string;
-    dormArea?: string;
-    roomType?: string;
-    password?: string;
-  }) {
-    try {
-      const res = await fetch('/api/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(userData)
-      });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch {
-      // Offline fallback
-    }
-    return { success: true };
-  },
-
-  async approveStudentRoom() {
-    try {
-      const res = await fetch('/api/student/approve', { method: 'POST' });
-      if (res.ok) return await res.json();
-    } catch {
-      // Offline fallback
-    }
-    return { success: true };
-  },
-
-  async getStudentInfo() {
-    try {
-      const res = await fetch('/api/student/info');
-      if (!res.ok) throw new Error('Failed to fetch student info');
-      return await res.json();
-    } catch {
-      if (typeof window !== 'undefined') {
-        try {
-          const raw = localStorage.getItem('smartdorm_current_user');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.studentInfo) return parsed.studentInfo;
-          }
-        } catch {}
-      }
-      return {
-        fullName: 'Đặng Hoàng Nam', studentId: '22120045', faculty: 'Khoa CNTT & Truyền thông',
-        className: 'CNTT-K22A', cohort: 'K22', phone: '0912 345 678',
-        room: 'P.402 - Nhà B2 (Khu B)', roomNumber: '402', building: 'B2',
-        zone: 'Khu B (Nam sinh viên)', bedSlot: 'G1', isLeader: true,
-        contract: { id: 'HD-2024-8841', daysLeft: 74, expiryDate: '31/12/2024', renewalStartDate: '01/12/2024' },
-        roommates: [
-          { id: '1', bed: 'G1', name: 'Đặng Hoàng Nam', role: 'Bạn • Trưởng phòng', faculty: 'Khoa CNTT & Truyền thông • K22', phone: '0912 345 678', inRoom: true, isMe: true },
-          { id: '2', bed: 'G2', name: 'Nguyễn Tiến Đạt', role: 'Sinh viên', faculty: 'Khoa Điện tử Viễn thông • K22', phone: '0984 112 334', inRoom: true },
-          { id: '3', bed: 'G3', name: 'Lê Bảo Minh', role: 'Sinh viên', faculty: 'Khoa Kinh tế Đối ngoại • K23', phone: '0905 889 211', inRoom: true },
-          { id: '4', bed: 'G4', name: 'Phạm Tuấn Hưng', role: 'Tân sinh viên', faculty: 'Khoa Khoa học Máy tính • K24', phone: '0977 441 902', inRoom: false }
-        ],
-        roomSpecs: { airConditioner: '12.000 BTU Inverter', waterHeater: 'Ariston 30L', electricMeter: '1,420 kWh (IoT)', waterMeter: '112 m³ (IoT)' }
-      };
-    }
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
   },
 
   async updateStudentProfile(profile: Pick<StudentInfo, 'fullName' | 'phone'> & { email: string }): Promise<StudentInfo> {

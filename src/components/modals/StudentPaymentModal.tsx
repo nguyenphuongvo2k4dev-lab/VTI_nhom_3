@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { api } from '../../core/api';
 import { eventBus, EVENTS } from '../../core/bus';
-import { useStore } from '../../store/useStore';
 
 interface StudentPaymentModalProps {
   isOpen: boolean;
@@ -20,7 +19,6 @@ export const StudentPaymentModal: React.FC<StudentPaymentModalProps> = ({
   billAmount = 0,
   billMonth = 'Hóa đơn'
 }) => {
-  const { studentInfo } = useStore();
   const [method, setMethod] = useState<'vnpay' | 'momo' | 'napas'>('vnpay');
   const [processing, setProcessing] = useState(false);
 
@@ -52,11 +50,7 @@ export const StudentPaymentModal: React.FC<StudentPaymentModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold text-on-surface">Thanh Toán Hóa Đơn KTX</h3>
-<<<<<<< HEAD
               <p className="text-xs text-outline">{billMonth} · #{billId || 'Chưa chọn hóa đơn'}</p>
-=======
-              <p className="text-xs text-outline">{billMonth} • {studentInfo.roomNumber ? `Phòng ${studentInfo.roomNumber} Nhà ${studentInfo.building}` : studentInfo.zone}</p>
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">

@@ -8,25 +8,8 @@ export const LoginPage: React.FC = () => {
   const { login, lang, setLang, showToast, loadAllData } = useStore();
 
   const [authTab, setAuthTab] = useState<'form' | 'qr'>('form');
-<<<<<<< HEAD
   const [identifier, setIdentifier] = useState('');
   const [password, setPassword] = useState('');
-=======
-  const [identifier, setIdentifier] = useState(() => {
-    try {
-      const raw = localStorage.getItem('smartdorm_last_registered');
-      if (raw) return JSON.parse(raw)?.identifier || '22120045';
-    } catch {}
-    return '22120045';
-  });
-  const [password, setPassword] = useState(() => {
-    try {
-      const raw = localStorage.getItem('smartdorm_last_registered');
-      if (raw) return JSON.parse(raw)?.password || 'smartdorm@2024';
-    } catch {}
-    return 'smartdorm@2024';
-  });
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [loading, setLoading] = useState(false);
@@ -39,7 +22,6 @@ export const LoginPage: React.FC = () => {
     }
 
     setLoading(true);
-<<<<<<< HEAD
     try {
       const account = await api.login(identifier, password);
       login(account.role, account);
@@ -56,15 +38,6 @@ export const LoginPage: React.FC = () => {
       showToast(error instanceof Error ? error.message : 'Không thể đăng nhập. Vui lòng thử lại.');
       setLoading(false);
     }
-=======
-    setTimeout(() => {
-      const ok = login('student', identifier, password);
-      setLoading(false);
-      if (ok) {
-        navigate('/student/overview');
-      }
-    }, 600);
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
   };
 
   const handleVnuSso = async () => {

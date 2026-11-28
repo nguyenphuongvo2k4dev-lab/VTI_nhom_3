@@ -30,7 +30,6 @@ export interface StudentInfo {
   className: string;
   cohort: string;
   phone: string;
-  email?: string;
   status: 'active' | 'pending' | 'suspended';
   room: string;
   roomNumber: string;

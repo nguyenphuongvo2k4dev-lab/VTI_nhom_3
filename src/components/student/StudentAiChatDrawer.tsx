@@ -1,11 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ChatMessage } from '../../core/types';
 import { api } from '../../core/api';
-<<<<<<< HEAD
 import { eventBus, EVENTS } from '../../core/bus';
-=======
-import { useStore } from '../../store/useStore';
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 
 interface StudentAiChatDrawerProps {
   isOpen: boolean;
@@ -13,7 +9,6 @@ interface StudentAiChatDrawerProps {
   onClose: () => void;
 }
 
-<<<<<<< HEAD
 interface ChatConversation {
   id: string;
   title: string;
@@ -105,27 +100,13 @@ const getSourceBadge = (source: { type?: 'rag' | 'mongodb'; title?: string; sour
   };
 };
 
-=======
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 export const StudentAiChatDrawer: React.FC<StudentAiChatDrawerProps> = ({
   isOpen,
   onToggle,
   onClose
 }) => {
-<<<<<<< HEAD
   const [conversations, setConversations] = useState<ChatConversation[]>(() => getStoredConversations());
   const [activeConversationId, setActiveConversationId] = useState<string>(() => getStoredConversations()[0]?.id ?? 'conversation-default');
-=======
-  const { studentInfo } = useStore();
-  const [messages, setMessages] = useState<ChatMessage[]>([
-    {
-      id: 'msg-1',
-      sender: 'bot',
-      text: `Xin chào bạn ${studentInfo.fullName}! 👋 Mình là Trợ lý AI SmartDorm. Mình có thể hỗ trợ bạn tra cứu thông tin ${studentInfo.roomNumber ? `phòng P.${studentInfo.roomNumber}` : 'đăng ký KTX'}, hướng dẫn chuyển phòng/gia hạn, giải thích hóa đơn hoặc tiếp nhận báo hỏng sự cố nhé!`,
-      time: '08:42'
-    }
-  ]);
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
   const [inputText, setInputText] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const [showHistory, setShowHistory] = useState(false);

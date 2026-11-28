@@ -1,5 +1,4 @@
 import React from 'react';
-import { useStore } from '../../store/useStore';
 
 interface StudentRoomRulesModalProps {
   isOpen: boolean;
@@ -7,7 +6,6 @@ interface StudentRoomRulesModalProps {
 }
 
 export const StudentRoomRulesModal: React.FC<StudentRoomRulesModalProps> = ({ isOpen, onClose }) => {
-  const { studentInfo } = useStore();
   if (!isOpen) return null;
 
   return (
@@ -19,13 +17,8 @@ export const StudentRoomRulesModal: React.FC<StudentRoomRulesModalProps> = ({ is
               <span className="material-symbols-outlined text-[22px]">menu_book</span>
             </div>
             <div>
-<<<<<<< HEAD
               <h3 className="text-base font-bold text-on-surface">Quy Ước Phòng 402 & Nội Quy KTX</h3>
               <p className="text-xs text-outline">Quy định nếp sống văn minh KTX VNUA</p>
-=======
-              <h3 className="text-base font-bold text-on-surface">Quy Ước {studentInfo.roomNumber ? `Phòng ${studentInfo.roomNumber}` : 'Nội Trú'} & Nội Quy KTX</h3>
-              <p className="text-xs text-outline">Quy định nếp sống văn minh KTX ĐHQG</p>
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
             </div>
           </div>
           <button onClick={onClose} className="p-1 rounded-lg hover:bg-surface-container text-on-surface-variant">

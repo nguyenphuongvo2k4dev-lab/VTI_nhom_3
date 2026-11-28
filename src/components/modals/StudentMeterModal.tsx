@@ -1,5 +1,4 @@
 import React from 'react';
-import { useStore } from '../../store/useStore';
 
 interface StudentMeterModalProps {
   isOpen: boolean;
@@ -7,12 +6,7 @@ interface StudentMeterModalProps {
   roomName?: string;
 }
 
-<<<<<<< HEAD
 export const StudentMeterModal: React.FC<StudentMeterModalProps> = ({ isOpen, onClose, roomName = 'Phòng nội trú' }) => {
-=======
-export const StudentMeterModal: React.FC<StudentMeterModalProps> = ({ isOpen, onClose }) => {
-  const { studentInfo } = useStore();
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
   if (!isOpen) return null;
 
   return (
@@ -24,11 +18,7 @@ export const StudentMeterModal: React.FC<StudentMeterModalProps> = ({ isOpen, on
               <span className="material-symbols-outlined text-[22px]">speed</span>
             </div>
             <div>
-<<<<<<< HEAD
               <h3 className="text-base font-bold text-on-surface">Chỉ Số Công Tơ IoT {roomName}</h3>
-=======
-              <h3 className="text-base font-bold text-on-surface">Chỉ Số Công Tơ IoT {studentInfo.roomNumber ? `Phòng ${studentInfo.roomNumber}` : 'Khu Vực KTX'}</h3>
->>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
               <p className="text-xs text-outline">Đồng bộ tự động qua Modbus-RTU 30s/lần</p>
             </div>
           </div>
