@@ -2,6 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import path from 'path';
 import { fileURLToPath } from 'url';
+<<<<<<< HEAD
 import { createHmac, randomBytes, randomUUID, scryptSync, timingSafeEqual } from 'crypto';
 import {
   MongoClient,
@@ -19,6 +20,15 @@ import {
 } from './src/server/modules/ai/AiProviderSettingsService';
 import { DocumentService } from './src/server/modules/rag/DocumentService';
 import { VectorSearchService } from './src/server/modules/rag/VectorSearchService';
+=======
+import fs from 'fs';
+import {
+  DEMO_STUDENT,
+  createPendingStudentInfo,
+  createApprovedStudentInfo,
+  createInitialStudentBill
+} from './src/store/studentDefaults';
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -815,6 +825,7 @@ const defaultStudentTickets: StudentTicket[] = [
   }
 ];
 
+<<<<<<< HEAD
 const defaultStudentInfo = {
     id: 'demo-student',
     studentId: DEMO_STUDENT_ID,
@@ -966,6 +977,20 @@ app.get('/api/auth/session', asyncRoute(async (req, res) => {
     res.status(401).json({ error: 'Chưa đăng nhập.' });
     return;
   }
+=======
+let currentStudentInfo = { ...DEMO_STUDENT };
+
+app.get('/api/student/info', (req, res) => {
+  res.json(currentStudentInfo);
+});
+
+app.get('/api/student/bills', (req, res) => {
+  if (currentStudentInfo.status === 'pending') {
+    return res.json([]);
+  }
+  res.json(studentBills);
+});
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 
   const account = identity.role === 'student'
     ? await collection<StoredUser>('users').findOne(
@@ -1153,6 +1178,7 @@ app.post('/api/student/pay-bill', asyncRoute(async (req, res) => {
   res.json({ success: true, message: `Thanh toán thành công qua ${method || 'VNPay'}! Hóa đơn đã được ghi nhận.` });
 }));
 
+<<<<<<< HEAD
 app.get('/api/student/tickets', asyncRoute(async (_req, res) => {
   const studentId = requireStudentSession(_req, res);
   if (!studentId) return;
@@ -1164,6 +1190,14 @@ app.get('/api/student/tickets', asyncRoute(async (_req, res) => {
     .toArray();
   res.json(tickets);
 }));
+=======
+app.get('/api/student/tickets', (req, res) => {
+  if (currentStudentInfo.status === 'pending') {
+    return res.json([]);
+  }
+  res.json(studentTickets);
+});
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 
 app.post('/api/student/tickets', asyncRoute(async (req, res) => {
   const studentId = requireStudentSession(req, res);
@@ -2302,6 +2336,7 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API endpoint not found' });
 });
 
+<<<<<<< HEAD
 async function initializeDatabase(db: Db) {
   database = db;
 
@@ -2386,6 +2421,60 @@ async function initializeDatabase(db: Db) {
     }
   );
 }
+=======
+app.post('/api/register', (req, res) => {
+  const { fullName, studentId, email, phone, university, dormArea, roomType } = req.body;
+  if (!fullName || !studentId || !email) {
+    return res.status(400).json({ error: 'Vui lòng cung cấp đầy đủ thông tin đăng ký.' });
+  }
+
+  const newLog: AuditLog = {
+    id: `LOG-00${auditLogs.length + 1}`,
+    time: new Date().toLocaleTimeString('vi-VN'),
+    date: new Date().toLocaleDateString('vi-VN'),
+    user: {
+      name: fullName,
+      role: 'Tân sinh viên',
+      email: email,
+      avatarInitials: fullName.split(' ').filter(Boolean).map((n: string) => n[0]).join('').slice(-2).toUpperCase() || 'SV',
+      avatarBg: 'bg-primary'
+    },
+    action: 'Đăng ký tài khoản KTX trực tuyến',
+    actionType: 'create',
+    detail: `Tân sinh viên tạo tài khoản mới: ${fullName} (MSSV: ${studentId}) - Khu ${dormArea || 'B'}`,
+    targetId: studentId,
+    ip: (req.headers['x-forwarded-for'] as string) || req.socket.remoteAddress || '127.0.0.1',
+    device: (req.headers['user-agent'] as string) || 'Web Browser',
+    status: 'success',
+    statusText: 'Đã kích hoạt',
+    payload: { fullName, studentId, email, phone, university, dormArea, roomType }
+  };
+
+  currentStudentInfo = createPendingStudentInfo({
+    fullName,
+    studentId,
+    email,
+    phone,
+    university,
+    dormArea,
+    roomType
+  });
+
+  auditLogs.unshift(newLog);
+  res.json({
+    success: true,
+    message: 'Đăng ký tài khoản sinh viên thành công.',
+    user: { fullName, studentId, email, phone, university, dormArea, roomType },
+    log: newLog
+  });
+});
+
+app.post('/api/student/approve', (req, res) => {
+  currentStudentInfo = createApprovedStudentInfo(currentStudentInfo);
+  studentBills = [createInitialStudentBill(currentStudentInfo.studentId)];
+  res.json({ success: true, studentInfo: currentStudentInfo, bills: studentBills });
+});
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 
 async function startServer() {
   const mongoClient = new MongoClient(MONGODB_URI);

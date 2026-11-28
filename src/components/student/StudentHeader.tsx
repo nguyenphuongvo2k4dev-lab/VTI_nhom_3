@@ -1,7 +1,13 @@
 import React, { useState } from 'react';
+<<<<<<< HEAD
 import { useStore } from '../../store/useStore';
 import { api } from '../../core/api';
 import { useNavigate } from 'react-router-dom';
+=======
+import { useNavigate } from 'react-router-dom';
+import { PortalMode } from '../../core/types';
+import { useStore } from '../../store/useStore';
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
 
 interface StudentHeaderProps {
   onToggleMobileMenu: () => void;
@@ -16,6 +22,8 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
   onLogout,
   sidebarCollapsed
 }) => {
+  const navigate = useNavigate();
+  const { studentInfo, logout } = useStore();
   const [profileDropdown, setProfileDropdown] = useState(false);
   const [passwordOpen, setPasswordOpen] = useState(false);
   const [passwordForm, setPasswordForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -24,6 +32,24 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
   const navigate = useNavigate();
   const { userName, currentStudentId, studentInfo } = useStore();
   const initials = userName.split(/\s+/).slice(-2).map((part) => part[0]).join('').toUpperCase();
+
+  // Compute initials from current student full name
+  const initials = studentInfo?.fullName
+    ? studentInfo.fullName
+        .trim()
+        .split(' ')
+        .filter(Boolean)
+        .map((n) => n[0])
+        .join('')
+        .slice(-2)
+        .toUpperCase()
+    : 'SV';
+
+  const handleLogout = () => {
+    setProfileDropdown(false);
+    logout();
+    navigate('/login');
+  };
 
   return (
     <header className={`fixed top-0 left-0 ${sidebarCollapsed ? 'lg:left-20' : 'lg:left-72'} right-0 h-16 bg-surface-container-lowest/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)] z-40 px-4 sm:px-8 flex items-center justify-between gap-4 border-b border-outline-variant/30 transition-[left] duration-300`}>
@@ -56,8 +82,6 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
           <span>Học kỳ 1 - 2024/2025</span>
         </div>
 
-        {/* Semester badge */}
-
         {/* Notifications trigger */}
         <button
           onClick={onOpenNotifications}
@@ -77,9 +101,15 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
             className="flex items-center gap-2.5 pl-2 sm:pl-3 border-l border-outline-variant/40 cursor-pointer select-none group"
           >
             <div className="flex flex-col text-right hidden sm:flex">
+<<<<<<< HEAD
               <span className="text-xs font-bold text-on-surface">{userName}</span>
               <span className="text-[11px] text-on-surface-variant">
                 MSSV: {currentStudentId} • {studentInfo.room}
+=======
+              <span className="text-xs font-bold text-on-surface">{studentInfo.fullName}</span>
+              <span className="text-[11px] text-on-surface-variant">
+                MSSV: {studentInfo.studentId} • {studentInfo.roomNumber ? `P.${studentInfo.roomNumber}` : 'Chưa xếp phòng'}
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
               </span>
             </div>
 
@@ -93,16 +123,34 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
           {profileDropdown && (
             <div className="absolute right-0 top-full mt-2 w-56 py-1.5 bg-surface-container-lowest rounded-xl shadow-xl border border-outline-variant/30 z-50">
               <div className="px-4 py-2 border-b border-surface-container-high">
+<<<<<<< HEAD
                 <p className="text-xs font-bold text-on-surface">{userName}</p>
                 <p className="text-[11px] text-outline font-mono">MSSV: {currentStudentId}</p>
                 <span className="inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full bg-primary-fixed text-primary font-bold">
                   {studentInfo.room} {studentInfo.isLeader ? '• Trưởng phòng' : ''}
+=======
+                <p className="text-xs font-bold text-on-surface">{studentInfo.fullName}</p>
+                <p className="text-[11px] text-outline font-mono">MSSV: {studentInfo.studentId}</p>
+                <span className={`inline-block mt-1 text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                  studentInfo.roomNumber ? 'bg-primary-fixed text-primary' : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
+                }`}>
+                  {studentInfo.roomNumber
+                    ? `Phòng ${studentInfo.roomNumber} - Tòa ${studentInfo.building} (${studentInfo.isLeader ? 'Trưởng phòng' : 'Thành viên'})`
+                    : 'Chờ Ban Quản lý xếp phòng'}
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
                 </span>
               </div>
 
               <div className="py-1 text-xs text-on-surface">
                 <button
+<<<<<<< HEAD
                   onClick={() => { setProfileDropdown(false); navigate('/student/profile'); }}
+=======
+                  onClick={() => {
+                    setProfileDropdown(false);
+                    navigate('/student/profile');
+                  }}
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
                   className="w-full text-left px-4 py-2 hover:bg-surface-container flex items-center gap-2"
                 >
                   <span className="material-symbols-outlined text-[18px] text-outline">account_circle</span>
@@ -111,8 +159,22 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
                 <button
                   onClick={() => {
                     setProfileDropdown(false);
+<<<<<<< HEAD
                     setPasswordError('');
                     setPasswordOpen(true);
+=======
+                    navigate('/student/room');
+                  }}
+                  className="w-full text-left px-4 py-2 hover:bg-surface-container flex items-center gap-2"
+                >
+                  <span className="material-symbols-outlined text-[18px] text-outline">meeting_room</span>
+                  Phòng ở hiện tại
+                </button>
+                <button
+                  onClick={() => {
+                    setProfileDropdown(false);
+                    alert('Chức năng đổi mật khẩu gửi mã OTP qua email sinh viên VNU.');
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
                   }}
                   className="w-full text-left px-4 py-2 hover:bg-surface-container flex items-center gap-2"
                 >
@@ -124,10 +186,14 @@ export const StudentHeader: React.FC<StudentHeaderProps> = ({
               <div className="h-px bg-outline-variant/30 my-1" />
 
               <button
+<<<<<<< HEAD
                 onClick={() => {
                   setProfileDropdown(false);
                   onLogout();
                 }}
+=======
+                onClick={handleLogout}
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
                 className="w-full text-left px-4 py-2 text-xs font-semibold text-error hover:bg-error-container/40 flex items-center gap-2"
               >
                 <span className="material-symbols-outlined text-[18px]">logout</span>

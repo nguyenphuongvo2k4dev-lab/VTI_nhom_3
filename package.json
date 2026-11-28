@@ -19,8 +19,12 @@
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "lucide-react": "^0.546.0",
+<<<<<<< HEAD
     "mammoth": "^1.13.0",
     "mongodb": "^7.9.0",
+=======
+    "mongoose": "^8.16.1",
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
     "motion": "^12.23.24",
     "multer": "^2.5.0",
     "pdf-parse": "^2.4.5",
@@ -32,7 +36,11 @@
   },
   "devDependencies": {
     "@types/express": "^4.17.21",
+<<<<<<< HEAD
     "@types/multer": "^2.3.0",
+=======
+    "@types/mongoose": "^5.11.97",
+>>>>>>> b0e39dea38f71081987d9e7b799320a530b7f95e
     "@types/node": "^22.14.0",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
